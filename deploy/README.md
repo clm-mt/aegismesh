@@ -102,11 +102,19 @@ Live at keywitness.clm.mt since 2026-12-10 (lab/public-web/conf).
 
 ## Optional: native raw-key mode (stage 3)
 
-Build the shim with `gcc -O2 -shared -fPIC -o /usr/lib/keywitness_shim.so lab/rpk-shim/rpk_shim.c -lssl`
-against the OpenSSL your nginx uses (≥ 3.2; ≥ 3.5 for ML-KEM), then run nginx with
-`Environment=LD_PRELOAD=/usr/lib/keywitness_shim.so` and
-`KEYWITNESS_PROOF=/var/lib/keywitness-agent/.well-known/keywitness` (systemd drop-in). Raw-key clients
-then get the bare key and the proof inside the handshake; everyone else still gets your certificate.
+nginx: build the dynamic module in `server/nginx-module` against your exact nginx version
+(`./configure --with-compat --add-dynamic-module=server/nginx-module && make modules`, or use its
+Dockerfile), `load_module modules/ngx_http_keywitness_module.so;`, then add one line to the server block:
+
+```nginx
+keywitness_proof /var/lib/keywitness-agent/.well-known/keywitness;
+```
+
+Raw-key clients then get the bare key and the proof inside the handshake; everyone else still gets your
+certificate. Needs OpenSSL ≥ 3.2 (≥ 3.5 for ML-KEM). Live at keywitness.clm.mt since 2026-12-10.
+
+Other OpenSSL servers: the older LD_PRELOAD shim (`lab/rpk-shim`, `KEYWITNESS_PROOF=<path>`) does the same
+without a module, but it is invisible to the server's config checks; prefer the module where one exists.
 
 ## Running your own controllers or log
 

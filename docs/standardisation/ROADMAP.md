@@ -109,6 +109,9 @@ identity did not authorise.
 - nginx directive replacing the LD_PRELOAD shim (`ssl_server_cert_type`, proof file); Caddy module;
   rustls/OpenSSL/BoringSSL APIs for the extension where needed.
 - Exit: one mainstream server supports it without patches.
+- Status 2026-12-10: nginx dynamic module (`server/nginx-module`, directive `keywitness_proof`) replaces
+  the shim and runs the public demo; builds against stock nginx with `--with-compat`. Remaining: upstream
+  review by nginx, Caddy module, library APIs.
 
 ### G8: Browsers (2028+)
 - Data from G1–G7 (deployments, incidents, measured breakage = 0) presented to Chromium, Firefox and

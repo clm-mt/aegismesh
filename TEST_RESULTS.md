@@ -227,3 +227,9 @@ Incident: a regex quoting error in the new nginx location made nginx restart-loo
 | ProVerif `certkey_firstcontact_both` (sanity) | both false (attack found, as expected) |
 | GitHub Actions on the public repo, first run | tests pass; fuzz `verify_cert` aborted at start because its default trust file was a lab-only path (harness bug, not a verifier bug); fixed to `lab/trust-public.json` |
 | Full workspace | 93/93 |
+
+## nginx module replaces the shim (2026-12-10, G7)
+- `server/nginx-module` built against nginx 1.31.4 (`--with-compat`, tarball SHA-256 pinned); `nginx -t` OK with the live config.
+- Two-server test (default block without directive, SNI block with it): raw-key client → first-contact, 4 cosignatures; raw-key client to the block without proof → NoEvidence (fails closed); curl/openssl to both → normal certificates, verify OK.
+- Initial build set raw-key only on blocks with a proof → IncorrectCertificateTypeExtension under SNI (OpenSSL negotiates the type on the default block). Fixed: enabled on all TLS blocks when any has a proof.
+- Staging with the full live config, then live (keywitness.clm.mt): real site → first-contact, 4 cosignatures; impostor on 4443 (now staples the copied public proof) → UnauthorisedKey; HTTP 200 for site, log API, downloads; monitor exit 0.

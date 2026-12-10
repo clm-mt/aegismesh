@@ -62,11 +62,11 @@ services:
     environment: { NAME: controller-3, KEY_FILE: /secrets/controller-3.key, LOG_URL: "http://log:8000", TOKEN_FILE: /secrets/controller-token }
 
   # Stock nginx 1.31 (OpenSSL 3.5) + KeyWitness LD_PRELOAD shim (rpk-shim/): ordinary browsers get the
-  # Let's Encrypt certificate; KeyWitness clients get the bare key + in-band proof. ML-KEM hybrid KEX.
+  # Let's Encrypt certificate; KeyWitness clients get the bare key + in-band proof (nginx module). ML-KEM hybrid KEX.
   # The only Internet-facing service.
   web:
-    build: ./rpk-shim
-    image: keywitness-nginx:dev
+    build: ../server/nginx-module
+    image: keywitness-nginx-module:dev
     read_only: true
     tmpfs: [/var/cache/nginx, /var/run, /tmp]
     networks: [edge, logread]

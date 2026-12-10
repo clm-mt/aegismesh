@@ -20,7 +20,7 @@ rejected; authorised rotation keeps the identity. Works in-process and in the Do
 
 **Certificate-key mode (ADR-0011) is live** at https://keywitness.clm.mt: stock nginx + Let's Encrypt
 certificate + `keywitness-agent` (binds the certificate key, serves `/.well-known/keywitness`). No proxy in
-front of the site. Browsers (Min desktop: Linux x64/arm64, Windows x64; Fulguris Android 11+ arm64)
+front of the site. Raw-key clients get the bare key + proof in the handshake from the KeyWitness nginx module (`server/nginx-module`, replaced the LD_PRELOAD shim 2026-12-10). Browsers (Min desktop: Linux x64/arm64, Windows x64; Fulguris Android 11+ arm64)
 verify the certificate key against the witness-confirmed identity and ignore the CA; downloads +
 SHA256SUMS on the site. Renewal is automatic: nginx's stock ACME module (TLS-ALPN-01 on port 443, no DNS token,
 no port 80); the agent binds each new key (first switch live 2026-12-10: bound in 1.9 s, old key retired). Tested live: genuine key verified, impostor certificate refused (Min, packaged
