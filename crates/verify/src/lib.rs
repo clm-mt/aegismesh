@@ -33,17 +33,33 @@ fn fail(e: impl std::fmt::Display) -> Value {
 
 pub fn verify(input: &Value) -> Value {
     let s = |k: &str| input.get(k).and_then(Value::as_str).unwrap_or("");
+    // Browser add-ons: trust config and state travel inline ("trust_json", "state"); the updated
+    // state comes back in the answer's "state" for the caller to keep.
+    if let Some(state) = input.get("state").and_then(Value::as_str) {
+        let policy = match ClientPolicy::from_json(s("trust_json")) {
+            Ok(p) => p,
+            Err(e) => return fail(format!("trust configuration: {e}")),
+        };
+        let st = Mutex::new(SeenStore::from_json(state));
+        let mut out = run(&policy, &st, input);
+        out["state"] = Value::String(st.lock().unwrap().to_json());
+        return out;
+    }
     let policy = match ClientPolicy::load(s("trust")) {
         Ok(p) => p,
         Err(e) => return fail(format!("trust configuration: {e}")),
     };
+    run(&policy, &store(s("store")), input)
+}
+
+fn run(policy: &ClientPolicy, st: &Mutex<SeenStore>, input: &Value) -> Value {
+    let s = |k: &str| input.get(k).and_then(Value::as_str).unwrap_or("");
     let (Some(cert), Some(ev)) = (b64(s("cert")), b64(s("evidence"))) else {
         return fail("MalformedEvidence: bad base64");
     };
     let now = input.get("now").and_then(Value::as_u64).unwrap_or_else(unix_now);
-    let st = store(s("store"));
     let webpki_ok = input.get("webpki_ok").and_then(Value::as_bool).unwrap_or(false);
-    match verify_certificate(&policy, &st, &s("host").to_ascii_lowercase(), &cert, &ev, now, webpki_ok) {
+    match verify_certificate(policy, st, &s("host").to_ascii_lowercase(), &cert, &ev, now, webpki_ok) {
         Ok(v) => json!({
             "ok": true,
             "identity": hex::encode(v.identity_id),
@@ -81,4 +97,33 @@ pub extern "system" fn Java_fulguris_network_AegisMesh_nativeVerify<'l>(
     };
     let out = std::panic::catch_unwind(|| verify_json(&req)).unwrap_or_else(|_| fail("internal error").to_string());
     env.new_string(out).map(|s| s.into_raw()).unwrap_or(std::ptr::null_mut())
+}
+
+/// WebAssembly (wasm32-wasip1 reactor) entry points for the Firefox add-on:
+/// `aegis_alloc(len) -> ptr`, write the UTF-8 request there, `aegis_verify(ptr, len) -> ptr` of
+/// a 4-byte little-endian length followed by the UTF-8 answer; `aegis_free(ptr, len)` either buffer.
+#[cfg(target_family = "wasm")]
+mod wasm {
+    #[no_mangle]
+    pub extern "C" fn aegis_alloc(len: usize) -> *mut u8 {
+        let mut v = Vec::<u8>::with_capacity(len);
+        let p = v.as_mut_ptr();
+        std::mem::forget(v);
+        p
+    }
+    #[no_mangle]
+    pub unsafe extern "C" fn aegis_free(ptr: *mut u8, len: usize) {
+        drop(Vec::from_raw_parts(ptr, 0, len));
+    }
+    #[no_mangle]
+    pub unsafe extern "C" fn aegis_verify(ptr: *const u8, len: usize) -> *mut u8 {
+        let req = String::from_utf8_lossy(std::slice::from_raw_parts(ptr, len)).into_owned();
+        let out = super::verify_json(&req).into_bytes();
+        let mut buf = Vec::with_capacity(4 + out.len());
+        buf.extend_from_slice(&(out.len() as u32).to_le_bytes());
+        buf.extend_from_slice(&out);
+        let p = buf.as_mut_ptr();
+        std::mem::forget(buf);
+        p
+    }
 }

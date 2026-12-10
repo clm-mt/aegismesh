@@ -179,3 +179,11 @@ Reproduce: `cd fuzz && cargo +nightly fuzz run -O <target> corpus/<target> -- -m
 - **Bug found with it (Fulguris/Android):** `intercept()` ignored non-443 ports, so a CA-valid impostor on another port would have loaded with CA validation only. Fixed: every port of an AegisMesh name is checked; verdicts keyed by origin. Min (desktop) was not affected (Chromium's verify callback covers every port). Device confirmation pending.
 - **Android green lock:** the toolbar colour filter overrode the green tint; fixed (the AegisMesh dialog already opened, so verification itself was working).
 - Incident: while adding the impostor, port 8443 collided with another service on the host; the demo was down ~2 min and an NSG rule for 8443 existed for ~3 min before removal. Impostor moved to 4443 (verified free).
+
+## Firefox add-on (2026-12-10, G2 prototype)
+- Verifier compiled to WebAssembly (wasm32-wasip1, AWS-LC via WASI SDK 34): 1.2 MB stripped; add-on .xpi 515 KB.
+- Node, live data: first contact ok (4 witnesses, 31 ms); later visit with CA "no" → ok, basis learned (14 ms); impostor :4443 → `UnauthorisedKey`; first contact without CA → `FirstContactNeedsWebPki`.
+- Firefox 162 headless + geckodriver 0.37.1 (`scripts/test-firefox-addon.py`), unpacked and packaged .xpi: PASS real site loads; PASS marked "verified (4 witnesses)"; PASS impostor replaced by refusal page (`UnauthorisedKey`); PASS example.com untouched.
+- Header-only discovery (built-in list emptied): same 4 PASS.
+- `cargo test --release --workspace`: 83 passed, 0 failed.
+- Not tested: interactive (non-headless) Firefox UI; Windows/macOS Firefox.

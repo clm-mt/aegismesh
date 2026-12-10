@@ -5,8 +5,11 @@ are the most useful contribution: open an issue (security issues: see SECURITY.m
 
 ## 2 minutes: as a user
 
-1. Download a browser from https://aegis-demo.clm.mt/#downloads (Android 11+, Linux, Windows).
+1. Easiest, in your own Firefox: download the add-on from https://aegis-demo.clm.mt/downloads/aegismesh-firefox-addon.xpi,
+   open `about:debugging` → This Firefox → Load Temporary Add-on, and pick the file (until Mozilla signs it, it stays
+   loaded until Firefox restarts). Or download an AegisMesh browser from the same page (Android 11+, Linux, Windows).
 2. Open https://aegis-demo.clm.mt in it.
+   - Firefox add-on: the shield in the toolbar turns green; click it for the identity and witnesses.
    - Desktop (Min): a green shield next to the address.
    - Android (Fulguris): the lock turns green; tap it to see the identity, witnesses and key.
 3. Now open https://aegis-demo.clm.mt:4443, a deliberate impostor: same name, a perfectly valid
@@ -34,6 +37,9 @@ cargo run --release -p aegis-client --bin aegis-client -- \
 ```
 Same command with `--connect aegis-demo.clm.mt:4443` must fail with `UnauthorisedKey`.
 `curl https://aegis-demo.clm.mt/.well-known/aegismesh.json` shows the current proof in readable form.
+
+Firefox add-on: `WASI_SDK=/path/to/wasi-sdk scripts/build-firefox-addon.sh`, then
+`scripts/test-firefox-addon.py` (headless Firefox + geckodriver + selenium) checks real site verified, impostor refused.
 
 Fuzzing: `cd fuzz && cargo +nightly fuzz run -O verify_cert` (see TEST_RESULTS.md).
 

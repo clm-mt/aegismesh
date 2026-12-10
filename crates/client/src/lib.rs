@@ -151,7 +151,11 @@ impl ClientPolicy {
         })
     }
     pub fn load(path: &str) -> anyhow::Result<Self> {
-        let c: TrustConfig = serde_json::from_str(&std::fs::read_to_string(path)?)?;
+        Self::from_json(&std::fs::read_to_string(path)?)
+    }
+    /// Same as `load`, from the file's contents (browser add-ons have no file system).
+    pub fn from_json(txt: &str) -> anyhow::Result<Self> {
+        let c: TrustConfig = serde_json::from_str(txt)?;
         Self::from_config(&c)
     }
 }
@@ -215,14 +219,27 @@ impl SeenStore {
         }
         s
     }
+    /// In-memory store from the JSON that `to_json` produced (malformed input → empty store).
+    pub fn from_json(txt: &str) -> Self {
+        let mut s = SeenStore::default();
+        if let Ok(f) = serde_json::from_str::<StoreFile>(txt) {
+            for (k, v) in f.seen {
+                if let Ok(id) = d32_from_hex(&k) {
+                    s.map.insert(id, v);
+                }
+            }
+            s.learned = f.pins;
+        }
+        s
+    }
+    pub fn to_json(&self) -> String {
+        let f = StoreFile { seen: self.map.iter().map(|(k, v)| (hex::encode(k), *v)).collect(), pins: self.learned.clone() };
+        serde_json::to_string(&f).unwrap()
+    }
     fn persist(&self) {
         if let Some(p) = &self.path {
-            let f = StoreFile {
-                seen: self.map.iter().map(|(k, v)| (hex::encode(k), *v)).collect(),
-                pins: self.learned.clone(),
-            };
             let tmp = format!("{p}.tmp");
-            if std::fs::write(&tmp, serde_json::to_string_pretty(&f).unwrap()).is_ok() {
+            if std::fs::write(&tmp, self.to_json()).is_ok() {
                 let _ = std::fs::rename(tmp, p);
             }
         }

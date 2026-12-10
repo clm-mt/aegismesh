@@ -1,4 +1,4 @@
-# Road to a browser standard (2026-12-10)
+# Road to a browser standard (2026-12-10, revised)
 
 AegisMesh becomes a standard only if (1) browsers can ship it without breaking anything,
 (2) site owners can turn it on with almost no effort, (3) independent people have tested,
@@ -17,15 +17,27 @@ Anything that makes the following harder needs a very strong reason.
 | Researcher | `git clone` → `make test`; one command for a full local network; test vectors without running anything. |
 | Implementer | The draft alone is enough to build an interoperable verifier. |
 
-## Positioning (what we ask the world to accept)
+## What this is: a replacement for certificate authorities, reached in three phases
 
-Not "replace certificates" (that would face ecosystem-wide resistance). The ask is narrower:
-**transparency-backed key continuity for a domain**. Certificates keep working. A site can
-additionally commit, in a public witnessed log, which keys it authorises; supporting browsers
-refuse any other key, even one a CA signed. This is what HPKP tried, without its failure modes:
-keys can be recovered and rotated by quorum, everything is publicly logged, nothing is
-remembered from a single bad response, and first contact still needs the normal checks
-(ADR-0013). A raw-key mode without any CA (RFC 7250) is the optional later step.
+The destination is CA-free web authentication. What gets replaced is the CA's *authority* (any of
+~150 organisations can vouch for any domain), not necessarily the certificate file format.
+
+| Phase | Server | Browser first contact | Later visits | Who can impersonate a site |
+|---|---|---|---|---|
+| A. Coexist (live today) | normal CA certificate + `aegis-agent` | CA **and** witness quorum must agree | identity only, CA ignored | nobody after first contact; at first contact, a CA *and* a witness quorum together |
+| B. CA-optional | raw key (RFC 7250) for AegisMesh browsers, certificate for others, same port (live today via the shim) | witness quorum alone | identity only | a witness quorum, publicly logged |
+| C. CA-free | raw key only | witness quorum alone (or preload) | identity only | a witness quorum, publicly logged; nobody after first contact |
+
+Why phases rather than a clean break: every clean-break proposal (DANE, HPKP, Convergence,
+Perspectives) failed on deployment or on its failure modes, while the changes that succeeded (CT, TLS 1.3,
+HTTPS by default) first worked alongside the old system. Phase A gives value on day one without asking
+anyone to give anything up; B and C become possible once enough browsers verify.
+
+What does not disappear: a first-contact trust anchor. Browsers would ship a **witness set** instead of a
+**root store**, so a witness program replaces the root program. The gains are real but must be stated
+honestly: no single party can impersonate a site, every identity change is public, recovery and key
+rotation need a quorum, and after first contact even the witness quorum cannot substitute a key the
+identity did not authorise.
 
 ## Goals
 
@@ -43,6 +55,10 @@ remembered from a single bad response, and first contact still needs the normal 
   (`webRequest.getSecurityInfo`) and lets them cancel a request, so testers need no custom browser.
   Verifier as a native-messaging helper first (it already exists), WASM later if the crypto rules allow.
 - Keep Min (desktop) and Fulguris (Android) as reference clients; signed builds when there is a budget.
+- **Done 2026-12-10 (prototype):** `browser/firefox/`, 515 KB. The verifier runs inside the add-on as WebAssembly
+  (AWS-LC compiled with the WASI SDK), so there is no helper to install. Discovery by built-in list or an
+  `AegisMesh: v=1` response header (HSTS-like, no DNS lookups leaking browsing). Tested in Firefox 162 headless.
+  Remaining: Mozilla signing (needs the owner's addons.mozilla.org API key) so it installs with one click.
 - Exit: an ordinary Firefox user tests it with one install.
 
 ### G3: Self-serve site onboarding (Q1–Q2 2027)
