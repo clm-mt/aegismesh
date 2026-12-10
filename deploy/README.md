@@ -8,10 +8,10 @@ not audited; its witnesses are run by one organisation today).
 
 Debian/Ubuntu (glibc ≥ 2.31):
 
-    curl -LO https://keywitness.clm.mt/downloads/keywitness-agent_0.1.0_amd64.deb   # or _arm64.deb
-    sudo apt install ./keywitness-agent_0.1.0_amd64.deb
+    curl -LO https://keywitness.clm.mt/downloads/keywitness-agent_0.2.0_amd64.deb   # or _arm64.deb
+    sudo apt install ./keywitness-agent_0.2.0_amd64.deb
 
-Other Linux: unpack `keywitness-agent-0.1.0-linux-x64.tar.gz` (or `-arm64`), then
+Other Linux: unpack `keywitness-agent-0.2.0-linux-x64.tar.gz` (or `-arm64`), then
 `sudo install -m755 keywitness-agent /usr/bin/`, `sudo useradd --system --shell /usr/sbin/nologin keywitness-agent`,
 `sudo install -d -m700 -o keywitness-agent /etc/keywitness`, copy `keywitness-agent.service` to
 `/etc/systemd/system/` and `keywitness-agent.env.example` to `/etc/keywitness-agent.env`.
@@ -37,13 +37,23 @@ identity back (7-day delay). See RISKS.md (R-G3-1).
 
 Edit `/etc/keywitness-agent.env`:
 
-    CERT=/etc/letsencrypt/live/example.org/fullchain.pem    # certbot; or nginx ACME module state_path
+    CERT=tls://127.0.0.1:443          # the certificate your server presents (any server, any ACME client)
     WEBROOT=/var/lib/keywitness-agent
 
     sudo systemctl enable --now keywitness-agent
 
-It binds your certificate's key, binds the new key on every renewal, retires old keys, and refreshes
-the proof every 30 s. It reads only the certificate, never the private key.
+The agent connects to your own server, reads the certificate it serves for your domain, and binds
+that key; on every renewal it binds the new key and retires the old one, and it refreshes the
+proof every 30 s. It never touches your certificate or key files, so this works the same with
+nginx, Apache, Caddy, Traefik, HAProxy or anything else, and with certbot, Caddy's or Traefik's
+built-in ACME, nginx's ACME module or Apache mod_md (tested: Caddy, nginx, Apache,
+`scripts/server-integrations.sh`). It only reads from this machine or a private network
+(loopback, RFC 1918, fc00::/7), never over the Internet, and it checks the server's handshake
+signature, so the server is proven to hold the key.
+
+If your server presents two certificates (e.g. ECDSA and RSA), only the one it negotiates is
+bound; use one key type, or point `CERT` at the certificate file instead
+(`/etc/letsencrypt/live/<domain>/fullchain.pem`, or a directory: the newest `<domain>*.crt` in it).
 
 ## 4. Serve the proof and announce KeyWitness
 

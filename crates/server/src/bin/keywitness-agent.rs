@@ -46,6 +46,8 @@ struct Args {
     token_file: String,
     /// Certificate (PEM; the first block is the leaf), e.g. /etc/letsencrypt/live/<domain>/fullchain.pem.
     /// A directory means "the newest <domain>*.crt in it" (nginx's ACME module state_path).
+    /// `tls://<host>:<port>` means "the certificate that server presents for the domain", read over
+    /// TLS from the same machine or a private network (works with any web server; no file access).
     #[arg(long, env = "CERT")]
     cert: Option<PathBuf>,
     /// With --self-signed: where the private key is written.
@@ -274,6 +276,73 @@ fn atomic_write(path: &Path, bytes: &[u8]) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// Loopback, private (RFC 1918 / RFC 4193) or link-local addresses: the same host or a private
+/// container network. A certificate read from anywhere else could come from a network attacker.
+fn is_local(ip: std::net::IpAddr) -> bool {
+    match ip {
+        std::net::IpAddr::V4(v) => v.is_loopback() || v.is_private() || v.is_link_local(),
+        std::net::IpAddr::V6(v) => v.is_loopback() || (v.segments()[0] & 0xfe00) == 0xfc00 || (v.segments()[0] & 0xffc0) == 0xfe80,
+    }
+}
+
+/// Accepts whatever certificate the local server presents, but still checks its handshake
+/// signature, so the server is proven to hold that certificate's private key.
+#[derive(Debug)]
+struct CaptureLeaf(std::sync::Arc<rustls::crypto::CryptoProvider>);
+impl rustls::client::danger::ServerCertVerifier for CaptureLeaf {
+    fn verify_server_cert(
+        &self,
+        _: &rustls::pki_types::CertificateDer<'_>,
+        _: &[rustls::pki_types::CertificateDer<'_>],
+        _: &rustls::pki_types::ServerName<'_>,
+        _: &[u8],
+        _: rustls::pki_types::UnixTime,
+    ) -> Result<rustls::client::danger::ServerCertVerified, rustls::Error> {
+        Ok(rustls::client::danger::ServerCertVerified::assertion())
+    }
+    fn verify_tls12_signature(
+        &self,
+        m: &[u8],
+        c: &rustls::pki_types::CertificateDer<'_>,
+        d: &rustls::DigitallySignedStruct,
+    ) -> Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
+        rustls::crypto::verify_tls12_signature(m, c, d, &self.0.signature_verification_algorithms)
+    }
+    fn verify_tls13_signature(
+        &self,
+        m: &[u8],
+        c: &rustls::pki_types::CertificateDer<'_>,
+        d: &rustls::DigitallySignedStruct,
+    ) -> Result<rustls::client::danger::HandshakeSignatureValid, rustls::Error> {
+        rustls::crypto::verify_tls13_signature(m, c, d, &self.0.signature_verification_algorithms)
+    }
+    fn supported_verify_schemes(&self) -> Vec<rustls::SignatureScheme> {
+        self.0.signature_verification_algorithms.supported_schemes()
+    }
+}
+
+/// The leaf certificate (DER) that `target` (host:port, local or private network only) presents
+/// for `domain`.
+async fn served_leaf(target: &str, domain: &str) -> anyhow::Result<Vec<u8>> {
+    let addrs: Vec<_> = tokio::net::lookup_host(target).await?.collect();
+    anyhow::ensure!(!addrs.is_empty(), "{target}: no address");
+    anyhow::ensure!(
+        addrs.iter().all(|a| is_local(a.ip())),
+        "{target} is not on this machine or a private network; refusing to bind a certificate read over the Internet"
+    );
+    let provider = std::sync::Arc::new(rustls::crypto::aws_lc_rs::default_provider());
+    let cfg = rustls::ClientConfig::builder_with_provider(provider.clone())
+        .with_safe_default_protocol_versions()?
+        .dangerous()
+        .with_custom_certificate_verifier(std::sync::Arc::new(CaptureLeaf(provider)))
+        .with_no_client_auth();
+    let tcp = tokio::time::timeout(Duration::from_secs(10), tokio::net::TcpStream::connect(addrs[0])).await??;
+    let name = rustls::pki_types::ServerName::try_from(domain.to_string())?;
+    let tls = tokio::time::timeout(Duration::from_secs(10), tokio_rustls::TlsConnector::from(std::sync::Arc::new(cfg)).connect(name, tcp)).await??;
+    let leaf = tls.get_ref().1.peer_certificates().and_then(|c| c.first()).ok_or_else(|| anyhow::anyhow!("{target}: no certificate"))?;
+    Ok(leaf.to_vec())
+}
+
 impl Agent {
     /// The certificate file to bind. For a directory (nginx ACME module state), the most recently
     /// written `<domain>*.crt`; private key files are never opened.
@@ -328,9 +397,14 @@ impl Agent {
                 anyhow::ensure!(st.success(), "reload command failed: {st}");
             }
         }
-        let cert_path = self.cert_path()?;
-        let pem = std::fs::read_to_string(&cert_path)?;
-        let der = x509::pem_certs(&pem).into_iter().next().ok_or_else(|| anyhow::anyhow!("no certificate in {cert_path:?}"))?;
+        let der = match self.cert.to_str().and_then(|s| s.strip_prefix("tls://")) {
+            Some(target) => served_leaf(target, &self.domain).await?,
+            None => {
+                let cert_path = self.cert_path()?;
+                let pem = std::fs::read_to_string(&cert_path)?;
+                x509::pem_certs(&pem).into_iter().next().ok_or_else(|| anyhow::anyhow!("no certificate in {cert_path:?}"))?
+            }
+        };
         let leaf = x509::leaf(&der).ok_or_else(|| anyhow::anyhow!("cannot parse the certificate"))?;
         let kind = op_key_kind(leaf.spki_der).ok_or_else(|| anyhow::anyhow!("unsupported key type in certificate"))?;
         let h = sha256(leaf.spki_der);
@@ -482,5 +556,21 @@ async fn main() -> anyhow::Result<()> {
             tracing::error!("sync failed: {e:#}");
         }
         tokio::time::sleep(Duration::from_secs(ag.a.interval)).await;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::is_local;
+
+    /// Security regression: `--cert tls://` must never read a certificate over the Internet.
+    #[test]
+    fn tls_source_only_local_or_private() {
+        for ok in ["127.0.0.1", "10.1.2.3", "172.16.0.5", "192.168.1.1", "169.254.1.1", "::1", "fd00::1", "fe80::1"] {
+            assert!(is_local(ok.parse().unwrap()), "{ok}");
+        }
+        for no in ["8.8.8.8", "1.1.1.1", "172.32.0.1", "100.64.0.1", "2001:4860::8888", "::ffff:8.8.8.8", "::"] {
+            assert!(!is_local(no.parse().unwrap()), "{no}");
+        }
     }
 }

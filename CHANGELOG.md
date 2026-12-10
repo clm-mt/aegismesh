@@ -4,6 +4,8 @@
 - `required_witnesses` in trust policies (draft -01 §9.4 step 5, §11); adversarial R01–R04; 34 test vectors.
 - Witness creates its key on first start (owner-only) and reads origin/log key from its trust file; operator guide `deploy/witness/README.md`; `scripts/owner-witness-demo.sh`.
 - Product material: `docs/product/ONE-PAGER.md`, `docs/product/CONVERSATIONS.md`.
+- Agent 0.2.0: `CERT=tls://127.0.0.1:443` reads the certificate the web server presents (any server, any ACME client; local/private addresses only; handshake signature checked). Default in the packages. Tested with Caddy, nginx, Apache.
+- Witness-network listing request prepared (`docs/standardisation/WITNESS-NETWORK-REQUEST.md`).
 ## 0.5.0 — 2026-12-10
 - Renamed AegisMesh → KeyWitness everywhere (labels `KeyWitness-v0`, magic `KWIT`, extension 0xFF4B); clean break.
 - Firefox add-on (verifier as WebAssembly), signed by Mozilla; one-click install from the demo site.

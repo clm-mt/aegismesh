@@ -68,13 +68,18 @@ The product claim is *"nobody, including CLM, can substitute your key without yo
 
 ### M4. Real independence on the public log (Claude prepares, Marco sends; target: 6 weeks)
 - [x] C2SP witness support; public log signs `checkpoint.note` (ADR-0014).
-- [ ] Request a public C2SP witness network to cosign `clm.mt/keywitness/log/0`.
+- [ ] Request a public C2SP witness network to cosign `clm.mt/keywitness/log/0`. Email prepared
+      (`docs/standardisation/WITNESS-NETWORK-REQUEST.md`); the network asks that a human sends it (Marco).
 - [ ] Turn on `external_quorum` in the public trust file and browsers once one cosigns.
 - **Exit:** at least one witness not run by CLM cosigns every public checkpoint.
 
 ### M5. Sites can adopt it in minutes (Claude; Marco recruits sites)
-- [ ] Integrations by certificate tool: certbot deploy hook, Caddy, Traefik, Docker image of the
-      agent; one tested guide page each.
+- [x] One integration for every web server and certificate tool: the agent reads the certificate
+      the server presents on this machine (`CERT=tls://127.0.0.1:443`; no file access, never over
+      the Internet). Tested with Caddy (own ACME/internal CA), stock nginx and Apache httpd
+      (`scripts/server-integrations.sh`); agent 0.2.0 packages published. *Done 2026-12-10.*
+- [ ] Docker image of the agent (sidecar for Caddy/Traefik containers) on a public registry
+      (Marco: choose the registry/account).
 - [ ] Ten outside sites in the public log (Marco: find willing owners).
 - **Exit:** ten sites not run by CLM, onboarded without our hands on their servers.
 

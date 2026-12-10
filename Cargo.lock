@@ -1080,7 +1080,7 @@ dependencies = [
 
 [[package]]
 name = "keywitness-client"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1096,7 +1096,7 @@ dependencies = [
 
 [[package]]
 name = "keywitness-controller"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "axum",
@@ -1117,7 +1117,7 @@ dependencies = [
 
 [[package]]
 name = "keywitness-crypto"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "aws-lc-rs",
  "hex",
@@ -1126,7 +1126,7 @@ dependencies = [
 
 [[package]]
 name = "keywitness-gateway"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "axum",
@@ -1145,7 +1145,7 @@ dependencies = [
 
 [[package]]
 name = "keywitness-identity"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "keywitness-crypto",
  "keywitness-protocol",
@@ -1155,7 +1155,7 @@ dependencies = [
 
 [[package]]
 name = "keywitness-log"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "axum",
@@ -1176,7 +1176,7 @@ dependencies = [
 
 [[package]]
 name = "keywitness-protocol"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "hex",
  "keywitness-crypto",
@@ -1186,7 +1186,7 @@ dependencies = [
 
 [[package]]
 name = "keywitness-recovery"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "clap",
@@ -1203,7 +1203,7 @@ dependencies = [
 
 [[package]]
 name = "keywitness-server"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "axum",
@@ -1225,7 +1225,7 @@ dependencies = [
 
 [[package]]
 name = "keywitness-tests"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "hex",
@@ -1245,7 +1245,7 @@ dependencies = [
 
 [[package]]
 name = "keywitness-transparency"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "base64 0.22.1",
  "hex",
@@ -1258,7 +1258,7 @@ dependencies = [
 
 [[package]]
 name = "keywitness-verify"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "hex",
@@ -1270,7 +1270,7 @@ dependencies = [
 
 [[package]]
 name = "keywitness-witness"
-version = "0.1.0"
+version = "0.2.0"
 dependencies = [
  "anyhow",
  "axum",
