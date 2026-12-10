@@ -218,7 +218,7 @@ fn s09_conflicting_histories() {
         }
         let mk = |v: &LogState| {
             let cp = v.checkpoint(base.now);
-            SignedCheckpoint { log_signature: sign_checkpoint(&base.log_key, &cp), checkpoint: cp, cosignatures: vec![] }
+            SignedCheckpoint { log_signature: sign_checkpoint(&base.log_key, &cp), checkpoint: cp, cosignatures: vec![], external: vec![] }
         };
         let (mut a, mut b) = (mk(&view_a), mk(&view_b));
         let from = base.log.size() as usize;

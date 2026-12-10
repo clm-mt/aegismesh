@@ -13,7 +13,7 @@ cosigner policy — the closest existing ecosystem. Firefox/NSS has no cert-type
 ## Changes (experimental, behind `--enable-features=KeyWitness`)
 | Component | File(s) | Change |
 |---|---|---|
-| TLS config | `net/socket/ssl_client_socket_impl.cc` | For hosts with an KeyWitness pin/commitment: accept only RPK (`SSL_set1_accepted_peer_cert_types`), install custom verify; read SPKI via `SSL_get0_peer_rpk` and the evidence extension bytes. Today `VerifyCert` builds an `X509Certificate` and fails with `ERR_SSL_SERVER_CERT_BAD_FORMAT` for non-X.509 — that branch must route to the KeyWitness verifier instead. |
+| TLS config | `net/socket/ssl_client_socket_impl.cc` | For hosts with a KeyWitness pin/commitment: accept only RPK (`SSL_set1_accepted_peer_cert_types`), install custom verify; read SPKI via `SSL_get0_peer_rpk` and the evidence extension bytes. Today `VerifyCert` builds an `X509Certificate` and fails with `ERR_SSL_SERVER_CERT_BAD_FORMAT` for non-X.509 — that branch must route to the KeyWitness verifier instead. |
 | BoringSSL | `ssl/` | Parse/expose a new `keywitness_evidence` CertificateEntry extension (prototype parity: status_request). |
 | Verification | new `net/cert/keywitness/` + `services/cert_verifier/` mojom | Port `verify_evidence` (≈300 lines of logic + RFC 9162 proof check). Run out of process like `CertVerifyProc`. Rollback store in the network service profile. |
 | Policy | Component-updater list (like CT log list / `trust_store_chrome`) | Ship witness set, quorum, log keys, max age, and a preload of committed domains. |

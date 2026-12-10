@@ -14,6 +14,7 @@ use clap::Parser;
 use keywitness_protocol::api::decode_events;
 use keywitness_protocol::hexfmt::*;
 use keywitness_protocol::*;
+use keywitness_transparency::c2sp::{verify_external, ExternalPolicy, Vkey};
 use keywitness_transparency::{audit_log, SeenCheckpoint, WitnessPolicy};
 use serde_json::json;
 
@@ -63,10 +64,26 @@ fn run(a: &Args) -> anyhow::Result<i32> {
             .map(|w| pk_from_hex(w.as_str().unwrap_or_default()))
             .collect::<Result<_, _>>()?,
         quorum: trust["quorum"].as_u64().ok_or_else(|| anyhow!("trust: quorum"))? as u8,
+        external: ExternalPolicy {
+            cosigners: trust["external_witnesses"]
+                .as_array()
+                .map(|a| a.iter().map(|v| Vkey::parse(v.as_str().unwrap_or_default())).collect::<Result<Vec<_>, _>>())
+                .transpose()
+                .map_err(|e| anyhow!("trust: external_witnesses: {e}"))?
+                .unwrap_or_default(),
+            quorum: trust["external_quorum"].as_u64().unwrap_or(0) as u8,
+            max_age: trust["max_external_age_secs"].as_u64().unwrap_or(3600),
+            max_skew: trust["max_clock_skew_secs"].as_u64().unwrap_or(60),
+        },
     };
     let http = reqwest::blocking::Client::builder().timeout(std::time::Duration::from_secs(30)).build()?;
     let base = a.log.trim_end_matches('/');
     let sc = SignedCheckpoint::decode_exact(&get(&http, &format!("{base}/v0/checkpoint"))?).map_err(|e| anyhow!("checkpoint: {e:?}"))?;
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH)?.as_secs();
+    if let Err(e) = verify_external(&sc, &policy.external, now) {
+        println!("{}", json!({"ok": false, "misbehaviour": format!("external witnesses: {e}"), "log": base}));
+        return Ok(2);
+    }
     let mut entries = vec![];
     while (entries.len() as u64) < sc.checkpoint.size {
         let page = decode_events(&get(&http, &format!("{base}/v0/entries?from={}", entries.len()))?).map_err(|e| anyhow!("entries: {e:?}"))?;

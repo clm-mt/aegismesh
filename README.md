@@ -1,57 +1,120 @@
-# KeyWitness (CLM Labs) — experimental
+# KeyWitness
 
-Certificate-free server authentication for TLS 1.3. A domain has a **permanent,
-self-certifying identity**; servers use **short-lived operational keys** that the
-identity authorises through a **2-of-3 controller quorum**, recorded in a
-**transparency log** and cosigned by **3-of-4 validating witnesses**. The proof
-travels **inside the TLS handshake**, next to an RFC 7250 raw public key.
+KeyWitness lets a website say, in public, which TLS keys are really its own, so that browsers
+can refuse any other key, even one with a valid certificate from a certificate authority.
 
-> Research prototype. Not reviewed, not for production. See `RISKS.md`.
+Each site has a permanent identity. Its owners authorise keys with a 2-of-3 controller quorum.
+Every change goes into a public transparency log that witnesses replay and cosign (3 of 4). A
+supporting browser accepts a site's key only if the current, witness-confirmed identity
+authorises it.
 
-**Try it:** https://keywitness.clm.mt (browsers for Android, Linux, Windows). **Test or research it:**
-[TESTING.md](TESTING.md). **Where it is going:** [docs/standardisation/ROADMAP.md](docs/standardisation/ROADMAP.md).
+> **Research prototype** by CLM Labs (Marco Grima). It is not reviewed or audited and is not for
+> production use. Known limits are in [RISKS.md](RISKS.md). How it compares with ordinary
+> certificates, including where it is weaker: [COMPARISON-WEBPKI.md](docs/threat-model/COMPARISON-WEBPKI.md).
 
-The deployable form today is *certificate-key mode*: keep nginx and your normal certificate, add
-`keywitness-agent`; supporting browsers then accept only the key your public, witness-confirmed identity
-authorises (deploy/README.md).
+## Try it (2 minutes)
 
-## Quick start
+1. Install the Firefox add-on (signed by Mozilla, one click):
+   https://keywitness.clm.mt/downloads/keywitness-firefox.xpi. You can also use a KeyWitness
+   browser for Android, Linux or Windows from https://keywitness.clm.mt.
+2. Open https://keywitness.clm.mt. The shield turns green.
+3. Open https://keywitness.clm.mt:4443. This is a deliberate impostor with a valid Let's Encrypt
+   certificate but an unauthorised key. Ordinary browsers show it; KeyWitness refuses it.
+
+More ways to test, and how to report what breaks: [TESTING.md](TESTING.md).
+
+## Add it to your site
+
+Keep your web server and certificate, and add `keywitness-agent`:
+
 ```bash
-make setup      # check toolchain (Rust stable, Docker Compose)
-make test       # 83 unit/property/integration/adversarial tests
-make demo       # build, start the lab, connect, rotate, attack
-make browser-demo  # then open http://shop.keywitness.test.localhost:7777/ in any browser on the lab host
+sudo dpkg -i keywitness-agent_*.deb        # from https://keywitness.clm.mt/downloads/
+sudo keywitness-agent init --domain example.org
+# add the one DNS TXT record it prints; it waits for the witnesses, then binds your key
+```
+
+Then install the systemd unit and add one line of nginx, Caddy or Apache configuration. The full
+4-step guide is in [deploy/README.md](deploy/README.md). Sites without KeyWitness behave exactly
+as before.
+
+## How a connection is verified
+
+1. The site serves a proof at `/.well-known/keywitness` (or inside the TLS handshake with the
+   [nginx module](server/nginx-module)). The proof contains the identity's state, a Merkle proof,
+   and a checkpoint signed by the log and cosigned by the witnesses.
+2. The browser checks the witness quorum and that the proof is fresh (≤ 120 s on the public
+   demo). It then checks that the identity is the one bound to this domain and that it
+   authorises *this* certificate's key now. It also rejects rollbacks.
+3. On the first visit the browser also requires ordinary certificate validation. After that the
+   identity alone decides, and certificate authorities are no longer trusted for this site.
+
+The exact algorithm, with error codes, is in
+[draft-grima-tls-keywitness-01](docs/protocol/draft-grima-tls-keywitness-01.md) §9.4. Logs can
+also be cosigned by public [C2SP](https://c2sp.org/tlog-witness) witnesses (ADR-0014).
+
+## Develop
+
+Requirements: Rust stable, Docker with Compose, Linux or macOS.
+
+```bash
+git clone https://github.com/clm-mt/keywitness && cd keywitness
+make test        # unit, property, integration and adversarial suites
+make demo        # local log + 4 witnesses + 3 controllers + site: connect, rotate, attack
 make lab-down
 ```
-`make demo` shows: an authenticated TLS 1.3 connection with no X.509 (X25519MLKEM768
-key exchange), automatic quorum-authorised rotation without identity change, rejection of a
-DNS-hijacking impostor holding genuine evidence, rejection of a compromised-CA
-certificate, and continued service with a witness offline.
 
-## How a connection is authenticated
-1. Client has a **pin** `domain → identity_id`, or (policy `domain-validated`) accepts the identity a witness quorum bound to the domain after checking its `_keywitness` DNS TXT record, then pins it.
-2. Server sends its raw public key (SPKI) and, in the same `CertificateEntry`, an
-   **evidence bundle**: identity state + Merkle proof + checkpoint signed by the log
-   and cosigned by ≥3 of 4 witnesses.
-3. Client checks: quorum, freshness (≤ max age), state inclusion, pinned identity,
-   domain, key authorised and within validity, no rollback. Then rustls checks
-   `CertificateVerify` with that same key. Any failure → fatal alert.
-
-## Layout
-| Path | Purpose |
+| Command | What it does |
 |---|---|
-| `crates/crypto` | AWS-LC wrappers: Ed25519, ML-DSA-65, AND-hybrid; domain-separated hashing |
-| `crates/protocol` | Canonical wire format (events, state, checkpoints, bundles) |
-| `crates/identity` | The one identity state machine (`apply`) |
-| `crates/transparency` | RFC 9162 Merkle log, state tree, checkpoint verification |
-| `crates/witness`, `log`, `controller` | Services |
-| `crates/server`, `client` | rustls RFC 7250 server/verifier + binaries |
-| `crates/recovery` | Offline lab init and recovery ceremonies |
-| `tests/` | In-process lab harness, milestone and adversarial suites |
-| `lab/` | Docker Compose laboratory (internal network only) |
-| `formal/` | TLA+ / ProVerif models |
-| `crates/gateway` | Browser gateway: open `http://<domain>.localhost:7777/` in any browser (docs/browser-integration/GATEWAY.md) |
-| `docs/` | Research, threat model, decisions, protocol draft, browser plan |
+| `make setup` | Check the toolchain |
+| `make build` | Release binaries and the lab image |
+| `make test` | All Rust test suites (`cargo test --workspace`) |
+| `make attack-test` | Adversarial matrix plus live network attacks against the lab |
+| `make demo` / `make browser-demo` | Run the lab; the browser demo serves `http://shop.keywitness.test.localhost:7777/` |
+| `make benchmark`, `make sim` | Benchmarks; 20-year growth simulation |
+| `make lab-down`, `make clean-lab` | Stop the lab; also delete its state and secrets |
+| `python3 interop/python/run_vectors.py` | Independent Python verifier against the test vectors |
+| `interop/c2sp/litewitness.sh` | Log ↔ litewitness (C2SP) interop test |
+| `keywitness-monitor --log https://keywitness.clm.mt/log --trust lab/trust-public.json` | Audit the public log |
 
-Project state: `STATUS.md` · next steps: `NEXT.md` · risks: `RISKS.md` ·
-decisions: `DECISIONS.md` · evidence: `TEST_RESULTS.md`.
+CI runs the tests, the Python interop runner and fuzzing on every push
+([.github/workflows/ci.yml](.github/workflows/ci.yml)).
+
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| `crates/crypto` | AWS-LC wrappers only: Ed25519, ML-DSA-65, AND-hybrid, domain-separated hashing |
+| `crates/protocol` | Canonical wire format: events, state, checkpoints, evidence |
+| `crates/identity` | The identity state machine (`apply`) |
+| `crates/transparency` | RFC 9162 Merkle log, state tree, checkpoint verification, C2SP notes |
+| `crates/log`, `witness`, `controller` | The services |
+| `crates/client`, `verify` | The verifier used by the browsers and the CLI |
+| `crates/server` | `keywitness-agent` (site side) and the raw-key TLS server |
+| `crates/recovery` | Offline ceremonies and `keywitness-monitor` |
+| `server/nginx-module` | nginx dynamic module: proof inside the handshake (`keywitness_proof`) |
+| `browser/firefox` | Firefox add-on (verifier compiled to WebAssembly) |
+| `deploy/` | systemd unit and nginx / Caddy / Apache snippets |
+| `tests/`, `fuzz/`, `formal/` | Test suites, fuzz targets, TLA+ and ProVerif models |
+| `test-vectors/`, `interop/` | Conformance vectors and independent implementations |
+| `lab/` | Docker Compose laboratory and the public demo's configuration |
+| `docs/` | Protocol draft, threat model, research, roadmap |
+
+## Project records
+
+- State: [STATUS.md](STATUS.md). Next steps: [NEXT.md](NEXT.md). Plan:
+  [ROADMAP.md](docs/standardisation/ROADMAP.md).
+- Decisions (ADRs): [DECISIONS.md](DECISIONS.md). Risks: [RISKS.md](RISKS.md). Evidence for
+  every claim: [TEST_RESULTS.md](TEST_RESULTS.md). Changes: [CHANGELOG.md](CHANGELOG.md).
+
+## Contributing
+
+Reports of anything that fails, confuses you or can be attacked are the most useful
+contribution. Open an issue; for vulnerabilities use private reporting ([SECURITY.md](SECURITY.md)).
+Ground rules for changes:
+
+- Cryptography comes only from AWS-LC through `crates/crypto`. Do not add new constructions.
+- Every security fix gets a regression test in `tests/adversarial/`.
+- Decisions that would be expensive to reverse get an ADR in `DECISIONS.md`, appended, never rewritten.
+- Do not commit keys or secrets.
+
+Licence: Apache-2.0.

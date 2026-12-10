@@ -65,6 +65,7 @@ fn main() {
         log_key: log_key.public_key().clone(),
         witnesses: wit.iter().map(|w| w.public_key().clone()).collect(),
         quorum: 3,
+        external: Default::default(),
     };
     let mut log = LogState::new(ORIGIN);
     let mut owners: Vec<Owner> = (0..n)
@@ -166,6 +167,7 @@ fn main() {
             log_signature: sign_checkpoint(&log_key, &cp),
             cosignatures: wit.iter().map(|w| cosign(w, &cp, t)).collect(),
             checkpoint: cp,
+            external: vec![],
         };
         let o = &owners[0];
         let bundle = log.evidence(&o.id, &sc).unwrap();
@@ -226,7 +228,7 @@ fn main() {
         let c0 = Instant::now();
         let cp = big.checkpoint(T0);
         let ck = c0.elapsed().as_secs_f64() * 1e3;
-        let sc = SignedCheckpoint { log_signature: sign_checkpoint(&log_key, &cp), cosignatures: vec![], checkpoint: cp };
+        let sc = SignedCheckpoint { log_signature: sign_checkpoint(&log_key, &cp), cosignatures: vec![], external: vec![], checkpoint: cp };
         let id = *big.records.keys().next().unwrap();
         let e0 = Instant::now();
         let b = big.evidence(&id, &sc).unwrap();

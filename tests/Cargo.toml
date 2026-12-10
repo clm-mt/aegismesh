@@ -67,3 +67,7 @@ path = "../benchmarks/test_vectors.rs"
 [[test]]
 name = "vectors"
 path = "integration/vectors.rs"
+
+[[test]]
+name = "external"
+path = "adversarial/external.rs"

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Shop — an KeyWitness demo site</title>
+<title>Shop — a KeyWitness demo site</title>
 <style>
   :root { color-scheme: light; --ink:#14201b; --muted:#5b6b63; --line:#dfe7e3; --accent:#0b7a55; }
   body { margin:0; font:17px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:#fbfcfb; }
@@ -51,7 +51,7 @@
   fetch(location.href, { method: "HEAD", cache: "no-store" }).then(r => {
     const id = r.headers.get("x-keywitness-identity");
     const dl = document.getElementById("facts");
-    if (!id) { document.getElementById("st").textContent = "not reached through an KeyWitness gateway"; return; }
+    if (!id) { document.getElementById("st").textContent = "not reached through a KeyWitness gateway"; return; }
     document.getElementById("st").innerHTML = '<span class="ok">verified by KeyWitness</span>';
     const add = (k, v) => { const dt = document.createElement("dt"); dt.textContent = k;
       const dd = document.createElement("dd"); dd.textContent = v; dl.append(dt, dd); };

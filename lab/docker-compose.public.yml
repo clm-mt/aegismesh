@@ -23,6 +23,7 @@ services:
     environment:
       ORIGIN: clm.mt/keywitness/log/0
       KEY_FILE: /secrets/log.key
+      NOTE_KEY_FILE: /secrets/log-note.key    # C2SP checkpoint note (ADR-0014); external witnesses: none yet
       TRUST_FILE: /secrets/trust.json
       WITNESS_URLS: http://witness-1:8000,http://witness-2:8000,http://witness-3:8000,http://witness-4:8000
       BOOTSTRAP_FILE: /secrets/genesis.bin

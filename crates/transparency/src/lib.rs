@@ -13,6 +13,7 @@
 //! The log operator is NOT trusted for correctness: witnesses run the same
 //! `LogState` replica and only cosign roots they computed themselves.
 
+pub mod c2sp;
 pub mod merkle;
 
 use keywitness_crypto::{ct_eq, Digest32, PublicKey, SigningKey};
@@ -50,6 +51,10 @@ pub enum CheckpointError {
     Quorum { need: u8, have: u8 },
     #[error("invalid or duplicate cosignature from a known witness")]
     BadCosignature,
+    #[error("insufficient external (C2SP) witness cosignatures: need {need}, have {have}")]
+    ExternalQuorum { need: u8, have: u8 },
+    #[error("invalid or duplicate cosignature from a known external witness")]
+    BadExternalCosignature,
 }
 
 /// Client-side trust policy for checkpoints.
@@ -59,6 +64,8 @@ pub struct WitnessPolicy {
     pub log_key: PublicKey,
     pub witnesses: Vec<PublicKey>,
     pub quorum: u8,
+    /// External C2SP witnesses (split-view protection from witnesses outside this project).
+    pub external: c2sp::ExternalPolicy,
 }
 
 pub fn sign_checkpoint(log_key: &SigningKey, cp: &Checkpoint) -> Vec<u8> {
@@ -465,9 +472,10 @@ mod tests {
             log_key: log_key.public_key().clone(),
             witnesses: wits.iter().map(|w| w.public_key().clone()).collect(),
             quorum: 3,
+            external: Default::default(),
         };
         let cp = log.checkpoint(T0 + 10);
-        let mut sc = SignedCheckpoint { log_signature: sign_checkpoint(&log_key, &cp), checkpoint: cp.clone(), cosignatures: vec![] };
+        let mut sc = SignedCheckpoint { log_signature: sign_checkpoint(&log_key, &cp), checkpoint: cp.clone(), cosignatures: vec![], external: vec![] };
         sc.cosignatures.push(cosign(&wits[0], &cp, T0 + 10));
         sc.cosignatures.push(cosign(&wits[1], &cp, T0 + 10));
         assert_eq!(verify_signed_checkpoint(&sc, &policy), Err(CheckpointError::Quorum { need: 3, have: 2 }));

@@ -171,7 +171,7 @@ impl Lab {
     pub fn try_checkpoint(&mut self, idx: &[usize]) -> (SignedCheckpoint, Vec<(usize, WitnessError)>) {
         let cp = self.log.checkpoint(self.now);
         let log_signature = sign_checkpoint(&self.log_key, &cp);
-        let mut sc = SignedCheckpoint { checkpoint: cp.clone(), log_signature: log_signature.clone(), cosignatures: vec![] };
+        let mut sc = SignedCheckpoint { checkpoint: cp.clone(), log_signature: log_signature.clone(), cosignatures: vec![], external: vec![] };
         let mut errs = vec![];
         for &i in idx {
             let w = &mut self.wit[i];
@@ -214,6 +214,7 @@ impl Lab {
                 log_key: self.log_key.public_key().clone(),
                 witnesses: self.witnesses.iter().map(|w| w.public_key().clone()).collect(),
                 quorum: self.quorum,
+                external: Default::default(),
             },
             max_checkpoint_age: max_age,
             max_clock_skew: 60,

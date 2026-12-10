@@ -16,6 +16,7 @@
 use keywitness_crypto::{ct_eq, sha256, Digest32};
 use keywitness_protocol::hexfmt::*;
 use keywitness_protocol::*;
+use keywitness_transparency::c2sp::{verify_external, ExternalPolicy, Vkey, TYPE_COSIG_V1};
 use keywitness_transparency::{verify_signed_checkpoint, verify_state_inclusion, CheckpointError, WitnessPolicy};
 use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
 use rustls::crypto::{verify_tls13_signature_with_raw_key, CryptoProvider};
@@ -100,6 +101,17 @@ pub struct TrustConfig {
     /// KeyWitness identity alone decides. Defends a DNS hijack that predates registration.
     #[serde(default = "default_true")]
     pub first_contact_requires_webpki: bool,
+    /// External C2SP witnesses (c2sp.org/tlog-witness), as signed-note verifier keys of type 0x04.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub external_witnesses: Vec<String>,
+    /// How many of them must have cosigned the checkpoint's (origin, size, root). 0 = not required.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub external_quorum: u8,
+    #[serde(default = "default_max_age")]
+    pub max_external_age_secs: u64,
+}
+fn is_zero(v: &u8) -> bool {
+    *v == 0
 }
 fn default_true() -> bool {
     true
@@ -141,6 +153,20 @@ impl ClientPolicy {
                 log_key: pk_from_hex(&c.log_key)?,
                 witnesses: c.witnesses.iter().map(|w| pk_from_hex(w)).collect::<Result<_, _>>()?,
                 quorum: c.quorum,
+                external: ExternalPolicy {
+                    cosigners: c
+                        .external_witnesses
+                        .iter()
+                        .map(|v| match Vkey::parse(v) {
+                            Ok(k) if k.sig_type == TYPE_COSIG_V1 => Ok(k),
+                            Ok(_) => Err(anyhow::anyhow!("external witness {v}: not a cosignature key (type 0x04)")),
+                            Err(e) => Err(anyhow::anyhow!("external witness {v}: {e}")),
+                        })
+                        .collect::<Result<_, _>>()?,
+                    quorum: c.external_quorum,
+                    max_age: c.max_external_age_secs,
+                    max_skew: c.max_clock_skew_secs,
+                },
             },
             max_checkpoint_age: c.max_checkpoint_age_secs,
             max_clock_skew: c.max_clock_skew_secs,
@@ -286,6 +312,8 @@ pub fn verify_evidence(
 
     // 1. Checkpoint authenticity: log signature + witness quorum.
     let cosigs = verify_signed_checkpoint(&b.checkpoint, &policy.witness).map_err(AuthError::Checkpoint)?;
+    // 1b. External (C2SP) witnesses, if the policy requires them: no split view of the log.
+    verify_external(&b.checkpoint, &policy.witness.external, now).map_err(AuthError::Checkpoint)?;
     // 2. Freshness.
     if cp.timestamp > now + policy.max_clock_skew {
         return Err(AuthError::FutureCheckpoint);

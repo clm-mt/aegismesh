@@ -129,3 +129,29 @@ CT makes visible). Cost: stage-2 (self-signed only) sites need a static pin or a
 for first contact. Raw-key native clients are unaffected (no Web PKI channel; DV only).
 Not adopted from the report (yet): SLH-DSA AND ML-DSA signature diversity: AWS-LC 0.47 /
 aws-lc-rs 1.19 provide no SLH-DSA, and the project allows only AWS-LC primitives (decision needed).
+
+## ADR-0014 External C2SP witnesses for split-view protection — Accepted (2026-12-10)
+Context: G4 needs witnesses run by other organisations. Our witnesses replay and validate every
+entry (including domain-control attestations), so only parties running KeyWitness code can be
+one. The public transparency ecosystem already runs witnesses that speak c2sp.org/tlog-witness
+and only check that a log is append-only and that everyone sees the same tree.
+Decision: keep the validating witnesses and *add* external ones. The log also signs its checkpoint
+as a C2SP signed note (origin, size, RFC 9162 root; no extension lines) with a separate Ed25519
+key, obtains `cosignature/v1` cosignatures with `add-checkpoint`, and ships them in an optional
+trailing list of `SignedCheckpoint` (encoding unchanged while empty, so released browsers keep
+working). Trust config gains `external_witnesses` (vkeys), `external_quorum` (default 0) and
+`max_external_age_secs` (default 3600). Verifier step 5b (draft -01 §8.1, §9.4).
+Why this is enough: the state root is a deterministic function of the entries. Once external
+witnesses rule out a split view, a wrong state root is caught by any monitor that replays the log,
+and prevented outright while at least one honest validating witness is in the quorum.
+Alternatives: (a) put the state root in a checkpoint extension line: NOT RECOMMENDED by
+tlog-checkpoint and not covered by ML-DSA-44 cosignatures; unnecessary given the argument above.
+(b) Append a state-commitment leaf per checkpoint: cleaner for C2SP-only clients, but a wire and
+log-format break across all browsers; revisit if KeyWitness witnesses are ever dropped.
+(c) Wait for outside operators of our own witness: slower and more infrastructure.
+Consequences: Ed25519 only (ML-DSA-44 type 0x06 ignored for now; AWS-LC exposes ML-DSA-44, so it is
+an addition, not a blocker). External cosignatures must be younger than `max_external_age_secs`,
+so the log re-requests them at half that age or whenever the tree grows. Tested against litewitness
+(filippo.io/torchwood v0.11.0, independent implementation): `interop/c2sp/litewitness.sh`.
+Still open: getting a public witness network to list the log (outside parties), then turning
+`external_quorum` on in the public trust file and the browsers.

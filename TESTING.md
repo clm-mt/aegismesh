@@ -5,16 +5,16 @@ are the most useful contribution: open an issue (security issues: see SECURITY.m
 
 ## 2 minutes: as a user
 
-1. Easiest, in your own Firefox: download the add-on from https://keywitness.clm.mt/downloads/keywitness-firefox-addon.xpi,
-   open `about:debugging` → This Firefox → Load Temporary Add-on, and pick the file (until Mozilla signs it, it stays
-   loaded until Firefox restarts). Or download an KeyWitness browser from the same page (Android 11+, Linux, Windows).
+1. Easiest, in your own Firefox: install the add-on (signed by Mozilla) from
+   https://keywitness.clm.mt/downloads/keywitness-firefox.xpi with one click. Or download a KeyWitness browser from
+   the same page (Android 11+, Linux, Windows).
 2. Open https://keywitness.clm.mt in it.
    - Firefox add-on: the shield in the toolbar turns green; click it for the identity and witnesses.
    - Desktop (Min): a green shield next to the address.
    - Android (Fulguris): the lock turns green; tap it to see the identity, witnesses and key.
 3. Now open https://keywitness.clm.mt:4443, a deliberate impostor: same name, a perfectly valid
    Let's Encrypt certificate, but a key the site's identity never authorised. An ordinary browser
-   shows it with a normal lock. An KeyWitness browser must **refuse** it. If it doesn't, open an issue.
+   shows it with a normal lock. A KeyWitness browser must **refuse** it. If it doesn't, open an issue.
 4. That is all. Sites without KeyWitness behave exactly as before.
 
 What "verified" means: the key this site used is the one its public, witness-confirmed identity
@@ -71,3 +71,13 @@ Fuzzing: `cd fuzz && cargo +nightly fuzz run -O verify_cert` (see TEST_RESULTS.m
 - Witnesses, controllers and the log run on one host: their independence is **simulated**.
 - The test log is not open for other sites yet (roadmap G3).
 - Browser builds are unsigned research builds.
+
+## C2SP witnesses and monitors
+
+The public log also publishes its checkpoint as a C2SP signed note at
+https://keywitness.clm.mt/log/v0/checkpoint.note (c2sp.org/tlog-checkpoint, RFC 9162 tree). Its verifier key:
+
+    clm.mt/keywitness/log/0+f265119b+AQOLP65YIwJiDz/lu3r/PxILbUOEGAYfBj/5bBHazExK
+
+If you run a c2sp.org/tlog-witness witness and are willing to cosign this log, please open an issue
+(ADR-0014). Local interop test against litewitness: `interop/c2sp/litewitness.sh`.

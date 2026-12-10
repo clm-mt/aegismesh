@@ -85,6 +85,11 @@ identity did not authorise.
 - Formal models extended to certificate-key mode and first contact (ProVerif/TLA+).
   **2026-12-10:** ProVerif: first contact holds with a compromised CA alone and with hijacked witness DNS
   alone; with both, the attack is found (sanity check). CI runs tests + 4 fuzz targets on every push.
+- **2026-12-10 (ADR-0014):** external C2SP witnesses implemented: the log signs a C2SP checkpoint note
+  with its own Ed25519 key, gets `cosignature/v1` cosignatures via tlog-witness `add-checkpoint`, and
+  clients can require `external_quorum`. Interop-tested against litewitness (torchwood v0.11.0), an
+  independent implementation; Python verifier agrees on the 4 new vectors. Remaining: a public witness
+  network lists our log (outside parties), then `external_quorum` is enabled in the public trust file.
 - Exit: no single organisation can make browsers accept a key on its own.
 
 ### G5: A specification others can implement (2027)
@@ -118,6 +123,18 @@ identity did not authorise.
   WebKit security teams; experiment behind a flag; then a default-off feature; then default-on for
   sites that opt in.
 - Exit: one major browser ships it behind a flag.
+
+## Cross-cutting: documentation and evaluation
+- [x] Security comparison with ordinary certificates (Web PKI), attack by attack, including where
+  KeyWitness is weaker: `docs/threat-model/COMPARISON-WEBPKI.md` (2026-12-10).
+- [x] README rewritten for GitHub visitors (try it, add to your site, develop, layout, contributing);
+  CHANGELOG 0.5.0; drifted docs fixed (TESTING.md add-on link). Documentation skill
+  (`documentation-and-adrs`) adopted for ADRs, README structure and drift checks.
+- [ ] Re-review the comparison after the independent security review (G4) and whenever Web PKI
+  policy changes (certificate lifetimes, revocation).
+- [ ] Architecture overview with diagrams (one page: identity, log, witnesses, browser).
+- [ ] Operator guide for running a witness or log mirror (needed to recruit outside operators, G4).
+- [ ] CI check that README/TESTING commands still run (prevents silent drift).
 
 ## What we will not do
 Invent cryptography; claim zero risk; claim simulated independence is real; make users decide anything.

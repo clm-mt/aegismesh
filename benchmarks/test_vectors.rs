@@ -11,7 +11,7 @@ use keywitness_protocol::hexfmt::pk_to_hex;
 use keywitness_protocol::x509::{b64_encode, leaf};
 use keywitness_protocol::*;
 use keywitness_tests::*;
-use keywitness_transparency::cosign;
+use keywitness_transparency::{c2sp, cosign};
 use keywitness_witness::txt_value;
 use serde_json::{json, Value};
 use std::time::{Duration, UNIX_EPOCH};
@@ -160,6 +160,28 @@ fn main() {
     let learned = |sz: u64| json!({"seen": {}, "pins": {DOMAIN: {"identity_id": hex::encode(id1), "checkpoint_size": sz}}}).to_string();
     let seen_ahead = json!({"seen": {hex::encode(id1): {"seq": seq1 + 5, "checkpoint_size": size, "checkpoint_timestamp": now}}, "pins": {}}).to_string();
 
+    // External C2SP witnesses (c2sp.org/tlog-cosignature): 3 configured, 2 required.
+    let ext_keys: Vec<SigningKey> = (0..3).map(|_| SigningKey::generate(Suite::Ed25519).unwrap()).collect();
+    let ext_name = |i: usize| format!("witness{i}.external.example/w");
+    let ext_vkey = |i: usize| c2sp::Vkey::new(&ext_name(i), c2sp::TYPE_COSIG_V1, ext_keys[i].public_key().bytes.clone().try_into().unwrap()).unwrap().encode();
+    let ext_cosig = |i: usize, cp: &Checkpoint, ts: u64| c2sp::cosign_v1(&ext_name(i), &ext_keys[i], ts, &c2sp::checkpoint_text(cp)).unwrap().to_external();
+    let mut pinned_ext: Value = serde_json::from_str(&pinned).unwrap();
+    pinned_ext["external_witnesses"] = json!((0..3).map(ext_vkey).collect::<Vec<_>>());
+    pinned_ext["external_quorum"] = json!(2);
+    pinned_ext["max_external_age_secs"] = json!(3600);
+    let pinned_ext = pinned_ext.to_string();
+    let with_ext = |ext: Vec<ExternalCosignature>| {
+        let mut x = sc.clone();
+        x.external = ext;
+        ev(&id1, &x)
+    };
+    let cp = &sc.checkpoint;
+    let mut other_tree = cp.clone();
+    other_tree.size += 1;
+    let ext_ok = with_ext(vec![ext_cosig(0, cp, now - 10), ext_cosig(2, cp, now - 20)]);
+    let ext_bad = with_ext(vec![ext_cosig(0, cp, now - 10), ext_cosig(1, &other_tree, now - 10)]);
+    let ext_stale = with_ext(vec![ext_cosig(0, cp, now - 10), ext_cosig(1, cp, now - 3601)]);
+
     let c = |name, description, trust: &String, host: &str, cert: &Vec<u8>, evidence: &Vec<u8>, now: u64, webpki_ok: bool, state: &str| Case {
         name,
         description,
@@ -197,6 +219,10 @@ fn main() {
         c("unknown-host", "Host with no pin under pinned-only bootstrap.", &pinned, "other.keywitness.test", &p256, &evidence, now, true, ""),
         c("bad-server-name", "Host is not a DNS name with at least two labels.", &dv, "localhost", &p256, &evidence, now, true, ""),
         c("domain-mismatch", "Valid evidence for one domain presented for another.", &dv, DOMAIN2, &p256, &evidence, now, true, ""),
+        c("external-quorum", "External C2SP witnesses required (2 of 3); two cosigned this checkpoint.", &pinned_ext, DOMAIN, &p256, &ext_ok, now, false, ""),
+        c("external-quorum-short", "External witnesses required, but the evidence carries no external cosignatures.", &pinned_ext, DOMAIN, &p256, &evidence, now, false, ""),
+        c("external-cosignature-invalid", "A configured external witness's cosignature is for another tree (split view).", &pinned_ext, DOMAIN, &p256, &ext_bad, now, false, ""),
+        c("external-cosignature-stale", "One external cosignature is older than max_external_age_secs: 1 of 2 counts.", &pinned_ext, DOMAIN, &p256, &ext_stale, now, false, ""),
         c("transfer-pending", "Evidence for an identity whose takeover of the domain is still pending.", &dv, DOMAIN2, &blog, &evidence3, now, true, ""),
         c("identity-mismatch", "Pinned to another identity; transfers not followed.", &pinned_other, DOMAIN, &p256, &evidence, now, false, ""),
         c("transfer-followed", "Pinned to another identity; the quorum shows a completed transfer and transfers are followed.", &pinned_other_t, DOMAIN, &p256, &evidence, now, false, ""),

@@ -215,6 +215,18 @@ impl PublicKey {
     }
 }
 
+/// Plain RFC 8032 Ed25519 verification, without the KeyWitness signing input. Only for formats defined
+/// elsewhere that carry their own domain separation (C2SP signed notes and `cosignature/v1`).
+pub fn verify_ed25519_raw(pk: &[u8], msg: &[u8], sig: &[u8]) -> Result<(), CryptoError> {
+    if pk.len() != ED25519_PK_LEN {
+        return Err(CryptoError::BadPublicKey(Suite::Ed25519));
+    }
+    if sig.len() != ED25519_SIG_LEN {
+        return Err(CryptoError::BadSignatureEncoding(Suite::Ed25519));
+    }
+    verify_ed25519(pk, msg, sig)
+}
+
 fn verify_ed25519(pk: &[u8], msg: &[u8], sig: &[u8]) -> Result<(), CryptoError> {
     UnparsedPublicKey::new(&ED25519, pk)
         .verify(msg, sig)
@@ -307,6 +319,16 @@ impl SigningKey {
                 s.extend_from_slice(&sign_mldsa(m, &input)?);
                 Ok(s)
             }
+        }
+    }
+
+    /// Plain RFC 8032 Ed25519 over `message`, without the KeyWitness signing input. Only for formats
+    /// defined elsewhere that carry their own domain separation (C2SP signed notes); give such
+    /// formats a key of their own. Ed25519 keys only.
+    pub fn sign_ed25519_raw(&self, message: &[u8]) -> Result<Vec<u8>, CryptoError> {
+        match &self.inner {
+            Inner::Ed(kp) => Ok(kp.sign(message).as_ref().to_vec()),
+            _ => Err(CryptoError::KeyError),
         }
     }
 

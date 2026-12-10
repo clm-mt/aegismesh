@@ -1,4 +1,13 @@
 # Changelog
+## 0.5.0 — 2026-12-10
+- Renamed AegisMesh → KeyWitness everywhere (labels `KeyWitness-v0`, magic `KWIT`, extension 0xFF4B); clean break.
+- Firefox add-on (verifier as WebAssembly), signed by Mozilla; one-click install from the demo site.
+- G1: paged public read-only log API; `keywitness-monitor` (replays the log, detects rewrites); 32 conformance test vectors.
+- G3: `keywitness-agent init` self-serve onboarding (one TXT record, offline recovery kit); `.deb`/tar.gz for x64/arm64; systemd unit; nginx/Caddy/Apache snippets.
+- G5: draft -01 (certificate-key mode first, ordered algorithm with error codes); independent Python verifier (32/32); CI with fuzzing.
+- G7: nginx dynamic module (`keywitness_proof`) replaces the LD_PRELOAD shim; live on the demo.
+- G4: external C2SP witnesses (ADR-0014): log signs a C2SP checkpoint note, collects `cosignature/v1` via tlog-witness, clients may require an external quorum; interop-tested with litewitness. Off on the public log until outside witnesses list it.
+- Docs: README rewritten; security comparison with the Web PKI (docs/threat-model/COMPARISON-WEBPKI.md).
 ## 0.4.0 — 2026-12-10
 - Certificate-key mode (ADR-0011): identities can bind the key of an ordinary X.509 certificate (ECDSA P-256/P-384, RSA≥2048; policy-gated). New `x509` leaf reader, `verify_certificate`, `OpKeyKind`.
 - `keywitness-agent`: certbot-style companion for nginx/Caddy: binds the certificate key, re-binds on renewal, retires old keys, keeps `/.well-known/keywitness` (+ readable `.json`) fresh; `policy` subcommand; optional self-signed mode.

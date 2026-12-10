@@ -196,10 +196,15 @@ def decode_bundle(b):
     cp_bytes = r.b[c0:r.i]
     log_sig = r.opaque(2)
     cosigs = r.lst(lambda: (r.fixed32(), r.u(8), r.opaque(2)))
+    external = []
+    if r.i != len(b):  # Section 6: optional trailing list<ExternalCosignature>, non-empty if present
+        external = r.lst(lambda: (r.opaque(1), r.opaque(2)))
+        if not external:
+            raise Fail("MalformedEvidence.EmptyExternal")
     if r.i != len(b):
         raise Fail("MalformedEvidence.TrailingBytes")  # INFERRED reason name
     return dict(state=st, state_bytes=state_bytes, state_index=state_index, proof=proof,
-                cp=cp, cp_bytes=cp_bytes, log_sig=log_sig, cosigs=cosigs)
+                cp=cp, cp_bytes=cp_bytes, log_sig=log_sig, cosigs=cosigs, external=external)
 
 
 def parse_pubkey_hex(h):
@@ -211,6 +216,20 @@ def parse_pubkey_hex(h):
     if len(pk) != n or SUITE_PK_LEN.get(suite) != n:
         raise ValueError("bad PublicKey")
     return suite, pk
+
+
+def parse_c2sp_vkey(v):
+    """Section 11: name "+" hex(key_id) "+" base64(0x04 || Ed25519 key); split on the first two "+"."""
+    name, kid, b = v.split("+", 2)
+    raw = base64.b64decode(b, validate=True)
+    if base64.b64encode(raw).decode() != b:
+        raise ValueError("non-canonical base64")
+    if not name or len(raw) != 33 or raw[0] != 0x04 or not re.fullmatch(r"[0-9a-f]{8}", kid):
+        raise ValueError("not a cosignature/v1 Ed25519 verifier key")
+    n = name.encode()
+    if hashlib.sha256(n + b"\n" + raw).digest()[:4] != bytes.fromhex(kid):
+        raise ValueError("key_id mismatch")
+    return n, bytes.fromhex(kid), raw[1:]
 
 
 # ---------- Step 1: minimal DER walk ----------
@@ -317,7 +336,8 @@ def load_trust(tj):
         for h in t["witnesses"]:
             s, pk = parse_pubkey_hex(h)
             wit[key_id(s, pk)] = (s, pk)
-    except (KeyError, ValueError, TypeError) as e:
+        ext = [parse_c2sp_vkey(v) for v in t.get("external_witnesses", [])]
+    except (KeyError, ValueError, TypeError, AttributeError) as e:
         raise ConfigError("unparsable key in trust configuration: %s" % e)
     for s, _ in [log_key, *wit.values()]:
         if s != 0x0001:
@@ -329,6 +349,8 @@ def load_trust(tj):
         "accept_transfers": t.get("accept_transfers", True),
         "fc_webpki": t.get("first_contact_requires_webpki", True),
         # INFERRED: configured pin domains are normalised like host names.
+        "ext": ext, "ext_quorum": t.get("external_quorum", 0),
+        "max_ext_age": t.get("max_external_age_secs", 3600),
         "pins": {norm_host(p["domain"]): bytes.fromhex(p["identity_id"]) for p in t.get("pins", [])},
     }
 
@@ -338,6 +360,30 @@ def b64(x):
         return base64.b64decode(x, validate=True)
     except Exception:
         raise Fail("MalformedEvidence.Base64")  # Section 13: bad base64 in cert or evidence
+
+
+def check_external(trust, cp, external, now):
+    """9.4 step 5b with the Section 8.1 note text and cosignature/v1 message."""
+    note = b"%s\n%d\n%s\n" % (cp["origin"], cp["size"], base64.b64encode(cp["log_root"]))
+    seen, counted = set(), 0
+    for name, sig in external:
+        w = next((w for w in trust["ext"] if w[0] == name and w[1] == sig[:4]), None)
+        if w is None:
+            continue  # other keys (and ML-DSA type 0x06) are ignored
+        # 9.4 step 5b says "72 bytes", but 8.1 layout 4+8+64 (and the vectors) give 76.
+        if w in seen or len(sig) != 76:
+            raise Fail("Checkpoint.BadExternalCosignature")
+        seen.add(w)
+        ts = int.from_bytes(sig[4:12], "big")
+        try:
+            Ed25519PublicKey.from_public_bytes(w[2]).verify(
+                sig[12:], b"cosignature/v1\ntime %d\n" % ts + note)
+        except InvalidSignature:
+            raise Fail("Checkpoint.BadExternalCosignature")
+        if ts <= now + trust["skew"] and now - ts <= trust["max_ext_age"]:
+            counted += 1
+    if counted < trust["ext_quorum"]:
+        raise Fail("Checkpoint.ExternalQuorum")
 
 
 def _verify(inp, store):
@@ -386,6 +432,9 @@ def _verify(inp, store):
         good.add(kid)
     if len(good) < trust["quorum"]:
         raise Fail("Checkpoint.Quorum")
+    # 5b
+    if trust["ext_quorum"] > 0:
+        check_external(trust, cp, b["external"], now)
     # 6
     if cp["timestamp"] > now + skew:
         raise Fail("FutureCheckpoint")

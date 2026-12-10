@@ -44,6 +44,8 @@ This document describes wire version 0 as implemented by the CLM Labs prototype
 - Discovery: `KeyWitness` HTTP response header and `_keywitness` DNS TXT record (9.2).
 - Trust configuration format (Section 11), log HTTP interface (Section 12), test vectors (13).
 - Labels renamed: `KeyWitness-v0`, evidence magic `KWIT`, extension 0xFF4B (private use).
+- External C2SP witnesses (Section 8.1): an optional trailing list of `cosignature/v1`
+  cosignatures, so witnesses outside the project protect against a split view (step 5b).
 
 # 2. Conventions and Terminology
 
@@ -194,10 +196,17 @@ struct {
 struct { opaque8 origin; uint64 size; fixed32 log_root; uint64 state_count;
          fixed32 state_root; uint64 timestamp; } Checkpoint;
 struct { fixed32 witness_key_id; uint64 timestamp; opaque16 signature; } Cosignature;
-struct { Checkpoint checkpoint; opaque16 log_signature; list<Cosignature> cosignatures; } SignedCheckpoint;
+struct { opaque8 name; opaque16 signature; } ExternalCosignature;  /* Section 8.1 */
+struct { Checkpoint checkpoint; opaque16 log_signature; list<Cosignature> cosignatures;
+         optional list<ExternalCosignature> external; } SignedCheckpoint;
 struct { uint32 magic = 0x4B574954 /* "KWIT" */; uint8 version = 0; IdentityState state;
          uint64 state_index; list<fixed32> state_proof; SignedCheckpoint checkpoint; } EvidenceBundle;
 ```
+
+`external` is a trailing optional field: it is absent when there are no external cosignatures
+(the encoding is then unchanged from earlier versions), and when present the list MUST NOT be
+empty (`MalformedEvidence` otherwise). Because it is optional, `SignedCheckpoint` MUST remain the
+last field of any structure that contains it.
 
 The log signature signs `Checkpoint` with context `log-checkpoint`. A cosignature signs
 `Checkpoint || uint64 timestamp` (its own timestamp) with context `witness-cosignature`.
@@ -254,6 +263,30 @@ resulting log root, state root and counts equal the checkpoint; `|checkpoint.tim
 is within its skew; and the timestamp does not regress. A witness MUST persist its replica
 before releasing a cosignature. Two cosigned checkpoints with equal origin and size but
 different roots are a transferable proof of witness misbehaviour.
+
+## 8.1 External witnesses (C2SP)
+
+The witnesses above replay every entry, so they can be operated only by parties who run this
+protocol. Any witness of the public C2SP ecosystem can add protection against a split view:
+
+- The log signs the checkpoint note text `origin "\n" decimal(size) "\n" base64(log_root) "\n"`
+  (decimal without leading zeros; standard base64 with `=` padding, RFC 4648 §4)
+  (c2sp.org/tlog-checkpoint, no extension lines) as a c2sp.org/signed-note with an Ed25519 key
+  (signature type 0x01, key name = origin) that is distinct from its `log_key`, and obtains
+  cosignatures with c2sp.org/tlog-witness `add-checkpoint` (RFC 9162 consistency proofs).
+- An external cosignature is a c2sp.org/tlog-cosignature Ed25519 checkpoint cosignature
+  (`cosignature/v1`, signature type 0x04) over that note text. In `ExternalCosignature`, `name`
+  is the cosigner name and `signature` is exactly the decoded note signature:
+  `key_id(4) || timestamp(8, big-endian) || Ed25519 signature(64)`, where
+  `key_id = SHA-256(name || 0x0A || 0x04 || public key)[:4]` and the signed message is
+  `"cosignature/v1\ntime " decimal(timestamp) "\n"` followed by the note text.
+- It states only that the cosigner saw this tree consistent with every earlier tree it saw for
+  the origin. It does not validate entries. Because `state_root` is a deterministic function of
+  the entries, a log that equivocates on the state root without a split view is detected by any
+  monitor (Section 12); KeyWitness witnesses (above) prevent it.
+- The log SHOULD publish the note with its signatures at `GET /v0/checkpoint.note` so standard
+  C2SP tools can monitor it. ML-DSA-44 cosignatures (type 0x06) are not used by this version and
+  are ignored like unknown keys.
 
 # 9. Certificate-Key Mode (HTTPS with ordinary certificates)
 
@@ -325,6 +358,19 @@ code shown (codes are used by the test vectors, Section 13):
    are ignored; at least `q` distinct valid cosignatures are required (`Checkpoint.Quorum`).
    Each cosignature signs its own `timestamp`, which need not equal the checkpoint's and is
    not otherwise checked; freshness is judged on `checkpoint.timestamp` (step 6).
+
+   5b. External witnesses, only if `external_quorum > 0` (Section 11; otherwise `external` is
+   decoded but not examined). Build the note text of Section 8.1 from the checkpoint. Process
+   the entries of `external` in order. An entry whose `signature` is shorter than 5 bytes, or
+   whose `name` (compared byte for byte) and `key_id` (first 4 bytes of `signature`) do not both
+   equal those of a configured external witness, is ignored. For a matching entry: if that
+   witness (same name and key_id) already appeared, `Checkpoint.BadExternalCosignature`; the
+   `signature` field MUST be exactly 76 bytes (`key_id(4) || timestamp(8) || sig(64)`) and the
+   Ed25519 signature MUST verify (`Checkpoint.BadExternalCosignature` otherwise). Only then is
+   the time checked: a verified cosignature counts if `timestamp <= now + max_clock_skew` and
+   `now − timestamp <= max_external_age` (inclusive); otherwise it is ignored. Fewer than
+   `external_quorum` counted: `Checkpoint.ExternalQuorum`. External cosignatures are not
+   included in the result's `witnesses` count.
 6. Freshness: `checkpoint.timestamp > now + max_clock_skew`: `FutureCheckpoint`;
    `now − checkpoint.timestamp > max_checkpoint_age`: `StaleCheckpoint`.
 7. The state's leaf (Section 6) MUST verify against `state_root` with `state_index`,
@@ -380,14 +426,23 @@ Clients are provisioned with (JSON form used by the prototype and the test vecto
   "max_checkpoint_age_secs": 120, "max_clock_skew_secs": 60,
   "pins": [{"domain": "example.org", "identity_id": "<hex>"}],
   "bootstrap": "domain-validated" | "pinned-only",
-  "accept_transfers": true, "first_contact_requires_webpki": true }
+  "accept_transfers": true, "first_contact_requires_webpki": true,
+  "external_witnesses": ["<C2SP verifier key>", ...],  // Section 8.1, type 0x04
+  "external_quorum": 0, "max_external_age_secs": 3600 }
 ```
 
 Defaults when a field is absent: `max_checkpoint_age_secs` 3600, `max_clock_skew_secs` 60,
+`external_witnesses` empty, `external_quorum` 0 (step 5b skipped), `max_external_age_secs` 3600,
 `bootstrap` pinned-only (the conservative default for configurations with explicit pins),
 `accept_transfers` and `first_contact_requires_webpki` true. Browsers SHOULD set
 `bootstrap` to domain-validated and keep `first_contact_requires_webpki`. A key in `log_key` or
-`witnesses` that does not parse makes the whole configuration invalid. `pins[].domain` values
+`witnesses` that does not parse makes the whole configuration invalid; so does an
+`external_witnesses` entry that is not a verifier key (c2sp.org/signed-note:
+`name "+" hex(key_id) "+" base64(0x04 || 32-byte Ed25519 key)` with signature type 0x04 only,
+lowercase 8-digit hex, canonical base64 and a matching key_id; the base64 part may itself
+contain `+`, so split on the first two `+` only; `name` is 1–255 bytes of UTF-8 with no
+whitespace, `+` or control characters). `external_quorum` is an integer 0–255; a value larger
+than the number of `external_witnesses` is not an error but can never be met. `pins[].domain` values
 are normalised like host names (Section 6).
 
 # 12. Log Interface (HTTP)
@@ -398,6 +453,7 @@ offer, under a base URL:
 | Request | Response |
 |---|---|
 | `GET /v0/checkpoint` | latest SignedCheckpoint with a witness quorum |
+| `GET /v0/checkpoint.note` | the same checkpoint as a C2SP signed note (Section 8.1) |
 | `GET /v0/entries?from=N` | `list<opaque32 SignedEvent>` from index N (a page; repeat until empty) |
 | `GET /v0/evidence/<hex identity_id>` | EvidenceBundle at the latest checkpoint |
 | `GET /v0/state/<hex identity_id>` | JSON summary of the identity's current state |
@@ -410,7 +466,7 @@ roots, and remembers `(size, log_root)` to detect a rewritten or shrunken log.
 
 # 13. Test Vectors
 
-`test-vectors/v0/vectors.json` in the prototype repository holds 28 verification cases for
+`test-vectors/v0/vectors.json` in the prototype repository holds 32 verification cases for
 Section 9.4, covering every error code. Each input has `host`, `cert` (base64 DER), `evidence`
 (base64; both base64 fields are decoded before step 1, and malformed base64 in either is
 `MalformedEvidence`), `now`, `webpki_ok`, `trust_json`
@@ -420,7 +476,7 @@ same `identity`, `witnesses` and `trust_basis`; on refusal the same error code.
 An independent verifier (Python, about 300 lines, `interop/python/` in the repository) was
 written from draft -01 and the vectors alone, without access to the reference implementation.
 It agreed on all 12 cases of the first vector set (first run) and, after the spec was clarified
-from its report, on all 28 cases of the current set (2026-12-10). It was written by an AI agent
+from its report, on all 28 cases of the set before Section 8.1 was added (2026-12-10). It was written by an AI agent
 working in isolation, not by an outside party; outside implementations remain the goal.
 
 # 14. Security and Privacy Considerations

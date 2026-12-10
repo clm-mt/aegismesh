@@ -176,7 +176,7 @@ Reproduce: `cd fuzz && cargo +nightly fuzz run -O <target> corpus/<target> -- -m
 ## Open for testing (2026-12-10)
 - Public repository https://github.com/clm-mt/keywitness (clean snapshot; private vulnerability reporting on). A fresh snapshot built from scratch passed `make test`: 83 passed, 0 failed.
 - Deliberate impostor live at the former demo host (retired 2026-12-10):4443: Let's Encrypt (YE1) certificate, key `fcd05e26…` (real key `cee4dc27…`). curl WebPKI: 200. `keywitness-verify` (cert + live proof, webpki_ok=true): `UnauthorisedKey`. `keywitness-client` raw-key path: `UnauthorisedKey`. Live proof still lists 1 authorised key (`cee4dc27…`).
-- **Bug found with it (Fulguris/Android):** `intercept()` ignored non-443 ports, so a CA-valid impostor on another port would have loaded with CA validation only. Fixed: every port of an KeyWitness name is checked; verdicts keyed by origin. Min (desktop) was not affected (Chromium's verify callback covers every port). Device confirmation pending.
+- **Bug found with it (Fulguris/Android):** `intercept()` ignored non-443 ports, so a CA-valid impostor on another port would have loaded with CA validation only. Fixed: every port of a KeyWitness name is checked; verdicts keyed by origin. Min (desktop) was not affected (Chromium's verify callback covers every port). Device confirmation pending.
 - **Android green lock:** the toolbar colour filter overrode the green tint; fixed (the KeyWitness dialog already opened, so verification itself was working).
 - Incident: while adding the impostor, port 8443 collided with another service on the host; the demo was down ~2 min and an NSG rule for 8443 existed for ~3 min before removal. Impostor moved to 4443 (verified free).
 
@@ -233,3 +233,10 @@ Incident: a regex quoting error in the new nginx location made nginx restart-loo
 - Two-server test (default block without directive, SNI block with it): raw-key client → first-contact, 4 cosignatures; raw-key client to the block without proof → NoEvidence (fails closed); curl/openssl to both → normal certificates, verify OK.
 - Initial build set raw-key only on blocks with a proof → IncorrectCertificateTypeExtension under SNI (OpenSSL negotiates the type on the default block). Fixed: enabled on all TLS blocks when any has a proof.
 - Staging with the full live config, then live (keywitness.clm.mt): real site → first-contact, 4 cosignatures; impostor on 4443 (now staples the copied public proof) → UnauthorisedKey; HTTP 200 for site, log API, downloads; monitor exit 0.
+
+## External C2SP witnesses (2026-12-10, G4, ADR-0014)
+- Unit (crates/transparency `c2sp`): the c2sp.org/signed-note spec example (vkey + signed note) verifies; vkeys round-trip, including base64 keys containing `+` (bug found by the vectors, fixed, regression test); canonical base64 enforced.
+- Adversarial X01–X06 (`tests/adversarial/external.rs`): external quorum required/met; log + all 4 KeyWitness witnesses colluding on a split view refused (ExternalQuorum / BadExternalCosignature with replayed honest cosignatures); stale/future cosignatures not counted; duplicate rejected, unknown ignored; encoding unchanged when empty, empty trailer rejected.
+- Interop `interop/c2sp/litewitness.sh`: our log binary obtained cosignatures from litewitness (filippo.io/torchwood v0.11.0, independent Go implementation) at size 0 and after growing to 2 (RFC 6962 consistency proofs checked by litewitness); `keywitness-monitor` verified the external quorum: PASS ×3.
+- Vectors: 32 cases (4 new external-*). Independent Python verifier, extended from the draft by an isolated agent: 32/32; it found that draft step 5b said 72 bytes where the field is 76 (draft fixed; code was right) and 11 ambiguities, all resolved in -01 §8.1/§9.4/§11.
+- `cargo test --workspace --locked`: 104 passed, 0 failed.

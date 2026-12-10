@@ -1021,26 +1021,54 @@ impl Decode for Cosignature {
     }
 }
 
+/// A C2SP checkpoint cosignature (c2sp.org/tlog-cosignature) from an external witness over
+/// (origin, size, log_root): the cosigner name and the note signature bytes
+/// (`key ID(4) || timestamp(8) || signature`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExternalCosignature {
+    pub name: String,
+    pub signature: Vec<u8>,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SignedCheckpoint {
     pub checkpoint: Checkpoint,
     pub log_signature: Vec<u8>,
     pub cosignatures: Vec<Cosignature>,
+    /// Optional trailing field: omitted from the encoding when empty, so it MUST stay the last
+    /// field of every structure that contains a `SignedCheckpoint`.
+    pub external: Vec<ExternalCosignature>,
 }
 impl Encode for SignedCheckpoint {
     fn encode_to(&self, w: &mut Writer) {
         self.checkpoint.encode_to(w);
         w.opaque16(&self.log_signature);
         w.list(&self.cosignatures, |w, c| c.encode_to(w));
+        if !self.external.is_empty() {
+            w.list(&self.external, |w, c| {
+                w.opaque8(c.name.as_bytes()).opaque16(&c.signature);
+            });
+        }
     }
 }
 impl Decode for SignedCheckpoint {
     fn decode_from(r: &mut Reader<'_>) -> DResult<Self> {
-        Ok(Self {
-            checkpoint: Checkpoint::decode_from(r)?,
-            log_signature: r.opaque16()?.to_vec(),
-            cosignatures: r.list(Cosignature::decode_from)?,
-        })
+        let checkpoint = Checkpoint::decode_from(r)?;
+        let log_signature = r.opaque16()?.to_vec();
+        let cosignatures = r.list(Cosignature::decode_from)?;
+        let external = if r.is_empty() {
+            vec![]
+        } else {
+            let v = r.list(|r| {
+                let name = String::from_utf8(r.opaque8()?.to_vec()).map_err(|_| DecodeError::Invalid("cosigner name"))?;
+                Ok(ExternalCosignature { name, signature: r.opaque16()?.to_vec() })
+            })?;
+            if v.is_empty() {
+                return Err(DecodeError::Invalid("empty external cosignature list")); // canonical: omit instead
+            }
+            v
+        };
+        Ok(Self { checkpoint, log_signature, cosignatures, external })
     }
 }
 

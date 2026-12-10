@@ -10,6 +10,7 @@ keywitness-crypto.workspace = true
 keywitness-protocol.workspace = true
 keywitness-identity.workspace = true
 thiserror.workspace = true
+base64 = "0.22"
 
 [dev-dependencies]
 proptest.workspace = true

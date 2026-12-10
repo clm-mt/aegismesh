@@ -9,6 +9,7 @@ use keywitness_crypto::{Digest32, SigningKey};
 use keywitness_protocol::api::*;
 use keywitness_protocol::hexfmt::*;
 use keywitness_protocol::*;
+use keywitness_transparency::c2sp::{self, ExternalPolicy, NoteSignature, Vkey};
 use keywitness_transparency::{sign_checkpoint, verify_dcv, verify_signed_checkpoint, DcvPolicy, LogState, WitnessPolicy};
 use axum::body::Bytes;
 use axum::extract::{Path, Query, State};
@@ -43,6 +44,24 @@ struct Args {
     /// Optional genesis event to submit when the log is empty.
     #[arg(long, env = "BOOTSTRAP_FILE")]
     bootstrap_file: Option<String>,
+    /// Ed25519 key (hex `suite || seed`) that signs the checkpoint as a C2SP signed note, for
+    /// external witnesses. Must not be the log's KeyWitness key.
+    #[arg(long, env = "NOTE_KEY_FILE")]
+    note_key_file: Option<String>,
+    /// External C2SP witnesses: comma-separated `<cosigner name> <submission prefix URL>` pairs.
+    /// Their verifier keys and quorum come from the trust file.
+    #[arg(long, env = "EXTERNAL_WITNESS_URLS", default_value = "")]
+    external_witness_urls: String,
+}
+
+struct ExtWitness {
+    vkey: Vkey,
+    url: String,
+    /// Latest tree size this witness cosigned for our origin.
+    size: u64,
+    /// Latest cosignature: (size, root, signature, timestamp).
+    cached: Option<(u64, Digest32, NoteSignature, u64)>,
+    last_error: Option<String>,
 }
 
 struct WitnessStatus {
@@ -56,6 +75,9 @@ struct Inner {
     working: LogState,
     published: Option<(LogState, SignedCheckpoint)>,
     witnesses: Vec<WitnessStatus>,
+    external: Vec<ExtWitness>,
+    /// The published checkpoint as a C2SP signed note (log note signature + external cosignatures).
+    published_note: Option<String>,
     entries_file: String,
 }
 
@@ -63,6 +85,7 @@ struct Inner {
 struct App {
     inner: Arc<Mutex<Inner>>,
     key: Arc<SigningKey>,
+    note_key: Option<Arc<SigningKey>>,
     policy: Arc<WitnessPolicy>,
     http: reqwest::Client,
 }
@@ -183,6 +206,13 @@ async fn checkpoint(State(app): State<App>) -> Response {
     }
 }
 
+async fn checkpoint_note(State(app): State<App>) -> Response {
+    match &app.inner.lock().unwrap().published_note {
+        Some(n) => ([(axum::http::header::CONTENT_TYPE, "text/plain; charset=utf-8")], n.clone()).into_response(),
+        None => err(StatusCode::NOT_FOUND, "no C2SP checkpoint (no note key configured or nothing published)"),
+    }
+}
+
 async fn evidence(State(app): State<App>, Path(id): Path<String>) -> Response {
     let Ok(id) = d32_from_hex(&id) else { return err(StatusCode::BAD_REQUEST, "id") };
     let g = app.inner.lock().unwrap();
@@ -267,9 +297,103 @@ async fn status(State(app): State<App>) -> Response {
         "published": published,
         "identities": g.working.records.values().map(|r| state_json(&r.state)).collect::<Vec<_>>(),
         "witnesses": g.witnesses.iter().map(|w| json!({"url": w.url, "size": w.size, "last_ok": w.last_ok, "last_error": w.last_error})).collect::<Vec<_>>(),
+        "note_vkey": app.note_key.as_ref().map(|k| note_vkey(&g.working.origin, k)),
+        "external_witnesses": g.external.iter().map(|w| json!({"name": w.vkey.name, "url": w.url, "size": w.size,
+            "last_cosigned": w.cached.as_ref().map(|c| c.3), "last_error": w.last_error})).collect::<Vec<_>>(),
         "recent_events": events,
     }))
     .into_response()
+}
+
+fn note_vkey(origin: &str, k: &SigningKey) -> String {
+    Vkey::new(origin, c2sp::TYPE_ED25519, k.public_key().bytes.as_slice().try_into().expect("Ed25519 note key"))
+        .expect("origin is a valid key name")
+        .encode()
+}
+
+/// c2sp.org/tlog-witness: ask each external witness to cosign (origin, size, root), with a
+/// consistency proof from the size it last cosigned. A cosignature is reused while the tree is
+/// unchanged and it is younger than half the clients' maximum age. Returns the note and the
+/// valid cosignatures.
+async fn external_round(app: &App, cp: &Checkpoint, snap: &LogState) -> (Option<String>, Vec<NoteSignature>) {
+    let Some(nk) = &app.note_key else { return (None, vec![]) };
+    let text = c2sp::checkpoint_text(cp);
+    let log_sig = c2sp::sign_note(&cp.origin, nk, &text).expect("note signature");
+    let signed = c2sp::note(&text, std::slice::from_ref(&log_sig));
+    let refresh = app.policy.external.max_age / 2;
+    let jobs: Vec<_> = app.inner.lock().unwrap().external.iter().enumerate().map(|(i, w)| (i, w.vkey.clone(), w.url.clone(), w.size, w.cached.clone())).collect();
+    let mut futs = vec![];
+    for (i, vkey, url, size, cached) in jobs {
+        if let Some(c) = cached.filter(|c| c.0 == cp.size && c.1 == cp.log_root && now().saturating_sub(c.3) < refresh) {
+            futs.push(tokio::spawn(async move { (i, Ok(c), size) }));
+            continue;
+        }
+        let (app, text, signed, cp_size, root, snap) = (app.clone(), text.clone(), signed.clone(), cp.size, cp.log_root, snap.clone());
+        futs.push(tokio::spawn(async move {
+            let mut from = size;
+            for _attempt in 0..2 {
+                if from > cp_size {
+                    return (i, Err(format!("witness has size {from} > ours {cp_size}")), from);
+                }
+                let proof = if from == 0 || from >= cp_size { vec![] } else { snap.consistency_proof(from) };
+                let body = c2sp::add_checkpoint_body(from, &proof, &signed);
+                let r = app.http.post(format!("{}/add-checkpoint", url.trim_end_matches('/'))).body(body).send().await;
+                match r {
+                    Ok(resp) if resp.status().is_success() => {
+                        let t = resp.text().await.unwrap_or_default();
+                        for l in t.lines() {
+                            let Ok(s) = NoteSignature::parse_line(l) else { continue };
+                            if s.name == vkey.name && s.id == vkey.id {
+                                return match c2sp::verify(&vkey, &text, &s) {
+                                    Ok(ts) => (i, Ok((cp_size, root, s, ts)), cp_size),
+                                    Err(e) => (i, Err(format!("cosignature: {e}")), from),
+                                };
+                            }
+                        }
+                        return (i, Err("no cosignature from the expected key".into()), from);
+                    }
+                    Ok(resp) if resp.status() == StatusCode::CONFLICT => {
+                        let b = resp.text().await.unwrap_or_default();
+                        from = b.trim().parse().unwrap_or(u64::MAX);
+                    }
+                    Ok(resp) => {
+                        let st = resp.status();
+                        return (i, Err(format!("{st}: {}", resp.text().await.unwrap_or_default().trim())), from);
+                    }
+                    Err(e) => return (i, Err(format!("unreachable: {e}")), from),
+                }
+            }
+            (i, Err("size negotiation failed".into()), from)
+        }));
+    }
+    let mut sigs = vec![log_sig];
+    let mut ext = vec![];
+    let mut results = vec![];
+    for f in futs {
+        if let Ok(r) = f.await {
+            results.push(r);
+        }
+    }
+    let mut g = app.inner.lock().unwrap();
+    for (i, r, size) in results {
+        let w = &mut g.external[i];
+        match r {
+            Ok(c) => {
+                w.size = size;
+                w.last_error = None;
+                ext.push(c.2.clone());
+                w.cached = Some(c);
+            }
+            Err(e) => {
+                if size != u64::MAX {
+                    w.size = size;
+                }
+                w.last_error = Some(e);
+            }
+        }
+    }
+    sigs.extend(ext.iter().cloned());
+    (Some(c2sp::note(&text, &sigs)), ext)
 }
 
 /// One sequencing round: checkpoint the working log and collect cosignatures.
@@ -320,13 +444,15 @@ async fn round(app: &App) {
             (i, Err("size negotiation failed".into()), from)
         }));
     }
-    let mut sc = SignedCheckpoint { checkpoint: cp.clone(), log_signature: sig, cosignatures: vec![] };
+    let mut sc = SignedCheckpoint { checkpoint: cp.clone(), log_signature: sig, cosignatures: vec![], external: vec![] };
     let mut results = vec![];
     for f in futs {
         if let Ok(r) = f.await {
             results.push(r);
         }
     }
+    let (note, ext) = external_round(app, &cp, &snapshot).await;
+    sc.external = ext.iter().map(|s| s.to_external()).collect();
     let mut g = app.inner.lock().unwrap();
     for (i, r, size) in results {
         let w = &mut g.witnesses[i];
@@ -342,10 +468,13 @@ async fn round(app: &App) {
             }
         }
     }
-    match verify_signed_checkpoint(&sc, &app.policy) {
-        Ok(n) => {
-            tracing::debug!(size = cp.size, cosigs = n, "published checkpoint");
+    let verified = verify_signed_checkpoint(&sc, &app.policy)
+        .and_then(|n| c2sp::verify_external(&sc, &app.policy.external, now()).map(|e| (n, e)));
+    match verified {
+        Ok((n, e)) => {
+            tracing::debug!(size = cp.size, cosigs = n, external = e, "published checkpoint");
             g.published = Some((snapshot, sc));
+            g.published_note = note;
         }
         Err(e) => tracing::warn!(size = cp.size, "checkpoint not published: {e}"),
     }
@@ -365,7 +494,42 @@ async fn main() -> anyhow::Result<()> {
         log_key: key.public_key().clone(),
         witnesses: trust["witnesses"].as_array().unwrap().iter().map(|w| pk_from_hex(w.as_str().unwrap()).unwrap()).collect(),
         quorum: trust["quorum"].as_u64().unwrap() as u8,
+        external: ExternalPolicy {
+            cosigners: trust["external_witnesses"]
+                .as_array()
+                .map(|a| a.iter().map(|v| Vkey::parse(v.as_str().unwrap_or_default())).collect::<Result<Vec<_>, _>>())
+                .transpose()
+                .map_err(|e| anyhow::anyhow!("external_witnesses: {e}"))?
+                .unwrap_or_default(),
+            quorum: trust["external_quorum"].as_u64().unwrap_or(0) as u8,
+            max_age: trust["max_external_age_secs"].as_u64().unwrap_or(3600),
+            max_skew: trust["max_clock_skew_secs"].as_u64().unwrap_or(60),
+        },
     };
+    let note_key = match &a.note_key_file {
+        Some(f) => {
+            let k = SigningKey::from_secret_bytes(&hex::decode(std::fs::read_to_string(f)?.trim())?).map_err(|e| anyhow::anyhow!("{e}"))?;
+            anyhow::ensure!(k.suite() == keywitness_crypto::Suite::Ed25519, "NOTE_KEY_FILE must be an Ed25519 key");
+            anyhow::ensure!(k.public_key() != key.public_key(), "NOTE_KEY_FILE must not be the log key");
+            tracing::info!(vkey = %note_vkey(&a.origin, &k), "C2SP checkpoint note key");
+            Some(Arc::new(k))
+        }
+        None => None,
+    };
+    let mut external = vec![];
+    for pair in a.external_witness_urls.split(',').map(str::trim).filter(|p| !p.is_empty()) {
+        let (name, url) = pair.split_once(' ').ok_or_else(|| anyhow::anyhow!("EXTERNAL_WITNESS_URLS: expected '<name> <url>'"))?;
+        let vkey = policy
+            .external
+            .cosigners
+            .iter()
+            .find(|v| v.name == name && v.sig_type == c2sp::TYPE_COSIG_V1)
+            .ok_or_else(|| anyhow::anyhow!("external witness {name} is not in the trust file"))?
+            .clone();
+        external.push(ExtWitness { vkey, url: url.trim().into(), size: 0, cached: None, last_error: None });
+    }
+    anyhow::ensure!(policy.external.quorum == 0 || note_key.is_some(), "external_quorum needs NOTE_KEY_FILE");
+    anyhow::ensure!(external.len() >= policy.external.quorum as usize, "fewer external witness URLs than external_quorum");
     std::fs::create_dir_all(&a.state_dir)?;
     let entries_file = format!("{}/entries.bin", a.state_dir);
     let mut working = LogState::new(&a.origin);
@@ -386,8 +550,9 @@ async fn main() -> anyhow::Result<()> {
         .collect();
     let _ = Digest32::default();
     let app = App {
-        inner: Arc::new(Mutex::new(Inner { working, published: None, witnesses, entries_file })),
+        inner: Arc::new(Mutex::new(Inner { working, published: None, witnesses, external, published_note: None, entries_file })),
         key: Arc::new(key),
+        note_key,
         policy: Arc::new(policy),
         http: reqwest::Client::builder().timeout(Duration::from_secs(5)).build()?,
     };
@@ -416,6 +581,7 @@ async fn main() -> anyhow::Result<()> {
     let router = Router::new()
         .route("/v0/submit", post(submit))
         .route("/v0/checkpoint", get(checkpoint))
+        .route("/v0/checkpoint.note", get(checkpoint_note))
         .route("/v0/evidence/{id}", get(evidence))
         .route("/v0/state/{id}", get(state))
         .route("/v0/history/{id}", get(history))

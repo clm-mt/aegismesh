@@ -1,6 +1,7 @@
 # Next actions (priority order)
 
 0. Done 2026-12-10: Let's Encrypt renewal is automatic (nginx's stock ACME module, TLS-ALPN-01 on 443; agent follows the module's state dir). The old lego/Cloudflare-token path is no longer needed; consider revoking that token (owner action).
+0. G4: external C2SP witnesses built (ADR-0014). Next: ask a public witness network to list `clm.mt/keywitness/log/0`, (note key live since 2026-12-10, vkey in TESTING.md), then enable `external_quorum`.
 0. Stage 3 live on stock nginx + KeyWitness dynamic module (`server/nginx-module`, 2026-12-10; shim retired from the demo). Next: offer the module for nginx upstream review; Caddy/Go equivalent.
 0. Certificate-key mode (ADR-0011, 2026-12-10) is the main browser path. Next for it: preload list / HTTPS-RR discovery signal (R-CK-2); Android form posts (JS bridge capturing bodies) and device testing (R-CK-3); Chromium verdict-cache bound (R-CK-1); agent as systemd unit + certbot deploy-hook docs; Caddy module; signed browser builds and macOS (needs Mac/CI, approval).
 

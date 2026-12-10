@@ -27,6 +27,7 @@ fn collude(lab: &Lab, log: &LogState) -> SignedCheckpoint {
         log_signature: sign_checkpoint(&lab.log_key, &cp),
         cosignatures: lab.witnesses.iter().map(|w| cosign(w, &cp, lab.now)).collect(),
         checkpoint: cp,
+        external: vec![],
     }
 }
 
