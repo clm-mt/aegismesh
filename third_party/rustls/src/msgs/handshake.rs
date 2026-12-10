@@ -913,9 +913,9 @@ extension_struct! {
         ExtensionType::ExtendedMasterSecret =>
             pub(crate) extended_master_secret_request: Option<()>,
 
-        /// AegisMesh: client accepts stapled identity evidence (empty)
-        ExtensionType::AegisMeshEvidence =>
-            pub(crate) aegismesh_evidence_request: Option<()>,
+        /// KeyWitness: client accepts stapled identity evidence (empty)
+        ExtensionType::KeyWitnessEvidence =>
+            pub(crate) keywitness_evidence_request: Option<()>,
 
         /// Offered certificate compression methods (RFC8879)
         ExtensionType::CompressCertificate =>
@@ -997,7 +997,7 @@ impl ClientExtensions<'_> {
             client_certificate_types,
             server_certificate_types,
             extended_master_secret_request,
-            aegismesh_evidence_request,
+            keywitness_evidence_request,
             certificate_compression_algorithms,
             session_ticket,
             preshared_key_offer,
@@ -1026,7 +1026,7 @@ impl ClientExtensions<'_> {
             client_certificate_types,
             server_certificate_types,
             extended_master_secret_request,
-            aegismesh_evidence_request,
+            keywitness_evidence_request,
             certificate_compression_algorithms,
             session_ticket,
             preshared_key_offer,
@@ -1731,17 +1731,17 @@ impl TlsListElement for CertificateDer<'_> {
 /// that is directly controllable by the peer.
 pub(crate) const CERTIFICATE_MAX_SIZE_LIMIT: usize = 0x1_0000;
 
-/// Stapled data beginning with this magic is AegisMesh evidence, not OCSP.
-pub(crate) const AEGISMESH_MAGIC: &[u8] = b"AEGM";
+/// Stapled data beginning with this magic is KeyWitness evidence, not OCSP.
+pub(crate) const KEYWITNESS_MAGIC: &[u8] = b"KWIT";
 
 extension_struct! {
     pub(crate) struct CertificateExtensions<'a> {
         ExtensionType::StatusRequest =>
             pub(crate) status: Option<CertificateStatus<'a>>,
 
-        /// AegisMesh evidence bundle (draft-grima-tls-aegismesh-00)
-        ExtensionType::AegisMeshEvidence =>
-            pub(crate) aegismesh_evidence: Option<Payload<'a>>,
+        /// KeyWitness evidence bundle (draft-grima-tls-keywitness-00)
+        ExtensionType::KeyWitnessEvidence =>
+            pub(crate) keywitness_evidence: Option<Payload<'a>>,
     }
 }
 
@@ -1749,7 +1749,7 @@ impl CertificateExtensions<'_> {
     fn into_owned(self) -> CertificateExtensions<'static> {
         CertificateExtensions {
             status: self.status.map(|s| s.into_owned()),
-            aegismesh_evidence: self.aegismesh_evidence.map(|p| p.into_owned()),
+            keywitness_evidence: self.keywitness_evidence.map(|p| p.into_owned()),
         }
     }
 }
@@ -1861,8 +1861,8 @@ impl<'a> CertificatePayloadTls13<'a> {
                 .map(|(cert, ocsp)| {
                     let mut e = CertificateEntry::new(cert.clone());
                     if let Some(ocsp) = ocsp {
-                        if ocsp.starts_with(AEGISMESH_MAGIC) {
-                            e.extensions.aegismesh_evidence = Some(Payload::Borrowed(ocsp));
+                        if ocsp.starts_with(KEYWITNESS_MAGIC) {
+                            e.extensions.keywitness_evidence = Some(Payload::Borrowed(ocsp));
                         } else {
                             e.extensions.status = Some(CertificateStatus::new(ocsp));
                         }
@@ -1888,7 +1888,7 @@ impl<'a> CertificatePayloadTls13<'a> {
         let Some(entry) = self.entries.first() else {
             return vec![];
         };
-        if let Some(ev) = &entry.extensions.aegismesh_evidence {
+        if let Some(ev) = &entry.extensions.keywitness_evidence {
             return ev.bytes().to_vec();
         }
         entry

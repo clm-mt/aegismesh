@@ -1,19 +1,19 @@
-//! AegisMesh protocol data structures (wire version 0).
+//! KeyWitness protocol data structures (wire version 0).
 //!
-//! See `docs/protocol/draft-grima-tls-aegismesh-00.md` for the normative text.
+//! See `docs/protocol/draft-grima-tls-keywitness-00.md` for the normative text.
 //! Every structure here has exactly one canonical encoding (see [`codec`]).
 
 pub mod codec;
 
-pub use aegis_crypto::{Digest32, PublicKey, Suite};
-use aegis_crypto::{hash, CryptoError};
+pub use keywitness_crypto::{Digest32, PublicKey, Suite};
+use keywitness_crypto::{hash, CryptoError};
 pub use codec::{DResult, Decode, DecodeError, Encode, Reader, Writer};
 
 pub const WIRE_VERSION: u8 = 0;
 pub const ZERO32: Digest32 = [0u8; 32];
 
-/// Magic prefix of a stapled evidence bundle ("AEGM").
-pub const BUNDLE_MAGIC: [u8; 4] = *b"AEGM";
+/// Magic prefix of a stapled evidence bundle ("KWIT").
+pub const BUNDLE_MAGIC: [u8; 4] = *b"KWIT";
 
 /// Signature contexts (domain separation for every signed object).
 pub mod ctx {
@@ -129,9 +129,9 @@ pub fn op_key_suite(spki: &[u8]) -> Option<Suite> {
     }
 }
 
-/// Kind of a TLS operational key. Codes 0x0001/0x0002 are the AegisMesh signature suites
+/// Kind of a TLS operational key. Codes 0x0001/0x0002 are the KeyWitness signature suites
 /// (RFC 7250 raw keys). Codes 0x01xx are keys of ordinary X.509 TLS certificates (for example
-/// a Let's Encrypt certificate already deployed in nginx or Caddy): AegisMesh only *binds* them
+/// a Let's Encrypt certificate already deployed in nginx or Caddy): KeyWitness only *binds* them
 /// to the identity; it never signs with them. The TLS handshake proves possession.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct OpKeyKind(pub u16);
@@ -202,7 +202,7 @@ pub fn op_key_kind(spki: &[u8]) -> Option<OpKeyKind> {
 
 /// Minimal, strict DER reading of an X.509 certificate: just enough to get the leaf's
 /// SubjectPublicKeyInfo (byte-exact) and validity. No chain or signature validation is done
-/// here or needed: AegisMesh authenticates the *key*, the TLS handshake proves possession.
+/// here or needed: KeyWitness authenticates the *key*, the TLS handshake proves possession.
 pub mod x509 {
     pub struct LeafInfo<'a> {
         pub spki_der: &'a [u8],
@@ -367,7 +367,7 @@ pub struct OperationalKey {
 }
 impl OperationalKey {
     pub fn spki_hash(&self) -> Digest32 {
-        aegis_crypto::spki_hash(&self.spki_der)
+        keywitness_crypto::spki_hash(&self.spki_der)
     }
 }
 impl Encode for OperationalKey {
@@ -678,8 +678,8 @@ pub struct SignedEvent {
     pub dcv: Vec<DomainAttestation>,
 }
 
-/// A witness's signed statement: "at `timestamp`, `_aegismesh.<domain>` TXT contained
-/// `aegismesh1 id=<identity_id>` from my vantage point". Collected at submission time
+/// A witness's signed statement: "at `timestamp`, `_keywitness.<domain>` TXT contained
+/// `keywitness1 id=<identity_id>` from my vantage point". Collected at submission time
 /// so that sequencing never depends on live DNS (no split-view stalls) and the
 /// domain-control validation is permanently auditable in the log.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -724,7 +724,7 @@ impl SignedEvent {
         self.event.hash()
     }
     /// Add an approval by `key` (idempotent per key).
-    pub fn approve(&mut self, key: &aegis_crypto::SigningKey) -> Result<(), CryptoError> {
+    pub fn approve(&mut self, key: &keywitness_crypto::SigningKey) -> Result<(), CryptoError> {
         let id = key.key_id();
         if self.approvals.iter().any(|a| a.key_id == id) {
             return Ok(());
@@ -964,7 +964,7 @@ pub fn state_leaf(identity_id: &Digest32, seq: u64, state_hash: &Digest32) -> Ve
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Checkpoint {
-    /// Log origin, e.g. "lab.aegismesh.test/log/0".
+    /// Log origin, e.g. "lab.keywitness.test/log/0".
     pub origin: String,
     pub size: u64,
     pub log_root: Digest32,
@@ -1084,7 +1084,7 @@ impl Decode for EvidenceBundle {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use aegis_crypto::SigningKey;
+    use keywitness_crypto::SigningKey;
 
     #[test]
     fn spki_prefixes_match_aws_lc() {

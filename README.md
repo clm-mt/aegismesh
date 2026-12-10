@@ -1,4 +1,4 @@
-# AegisMesh (CLM Labs) — experimental
+# KeyWitness (CLM Labs) — experimental
 
 Certificate-free server authentication for TLS 1.3. A domain has a **permanent,
 self-certifying identity**; servers use **short-lived operational keys** that the
@@ -8,11 +8,11 @@ travels **inside the TLS handshake**, next to an RFC 7250 raw public key.
 
 > Research prototype. Not reviewed, not for production. See `RISKS.md`.
 
-**Try it:** https://aegis-demo.clm.mt (browsers for Android, Linux, Windows). **Test or research it:**
+**Try it:** https://keywitness.clm.mt (browsers for Android, Linux, Windows). **Test or research it:**
 [TESTING.md](TESTING.md). **Where it is going:** [docs/standardisation/ROADMAP.md](docs/standardisation/ROADMAP.md).
 
 The deployable form today is *certificate-key mode*: keep nginx and your normal certificate, add
-`aegis-agent`; supporting browsers then accept only the key your public, witness-confirmed identity
+`keywitness-agent`; supporting browsers then accept only the key your public, witness-confirmed identity
 authorises (deploy/README.md).
 
 ## Quick start
@@ -20,7 +20,7 @@ authorises (deploy/README.md).
 make setup      # check toolchain (Rust stable, Docker Compose)
 make test       # 83 unit/property/integration/adversarial tests
 make demo       # build, start the lab, connect, rotate, attack
-make browser-demo  # then open http://shop.aegis.test.localhost:7777/ in any browser on the lab host
+make browser-demo  # then open http://shop.keywitness.test.localhost:7777/ in any browser on the lab host
 make lab-down
 ```
 `make demo` shows: an authenticated TLS 1.3 connection with no X.509 (X25519MLKEM768
@@ -29,7 +29,7 @@ DNS-hijacking impostor holding genuine evidence, rejection of a compromised-CA
 certificate, and continued service with a witness offline.
 
 ## How a connection is authenticated
-1. Client has a **pin** `domain → identity_id`, or (policy `domain-validated`) accepts the identity a witness quorum bound to the domain after checking its `_aegismesh` DNS TXT record, then pins it.
+1. Client has a **pin** `domain → identity_id`, or (policy `domain-validated`) accepts the identity a witness quorum bound to the domain after checking its `_keywitness` DNS TXT record, then pins it.
 2. Server sends its raw public key (SPKI) and, in the same `CertificateEntry`, an
    **evidence bundle**: identity state + Merkle proof + checkpoint signed by the log
    and cosigned by ≥3 of 4 witnesses.

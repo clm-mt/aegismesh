@@ -1,6 +1,6 @@
 ---
-title: "AegisMesh: Transparency-Anchored Persistent Domain Identities for TLS 1.3 Server Authentication"
-docname: draft-grima-tls-aegismesh-00
+title: "KeyWitness: Transparency-Anchored Persistent Domain Identities for TLS 1.3 Server Authentication"
+docname: draft-grima-tls-keywitness-00
 category: exp
 status: INTERNAL WORKING COPY — NOT SUBMITTED (requires approval before any external publication)
 date: 2026-12-09
@@ -8,7 +8,7 @@ date: 2026-12-09
 
 # Abstract
 
-This document specifies AegisMesh, an experimental mechanism by which a TLS 1.3 server
+This document specifies KeyWitness, an experimental mechanism by which a TLS 1.3 server
 authenticates with a short-lived raw public key (RFC 7250) that is authorised by a
 persistent, self-certifying domain identity. Identity state transitions require a
 quorum of controller signatures, are recorded in an append-only Merkle log, and are
@@ -18,7 +18,7 @@ additional lookups. X.509 certificates and certification authorities are not use
 
 # 1. Introduction
 
-Web PKI ties authentication to CA-issued certificates with expiry dates. AegisMesh
+Web PKI ties authentication to CA-issued certificates with expiry dates. KeyWitness
 separates three things that X.509 merges: the *permanent identity* of a domain
 (an identifier that never changes), *authority* over that identity (rotatable controller
 and recovery keys), and *operational keys* used in handshakes (hours to days).
@@ -51,7 +51,7 @@ no single compromised controller, witness, log operator or CA can impersonate a 
 recovery after compromise without an unrestricted backdoor; algorithm agility including
 post-quantum; no client-side lookups during handshakes; reuse of TLS 1.3 unchanged.
 
-Non-objectives: confidentiality of which domains use AegisMesh; protection against a
+Non-objectives: confidentiality of which domains use KeyWitness; protection against a
 fully compromised origin host; solving first-contact authentication (Section 10);
 replacing TLS key exchange.
 
@@ -67,7 +67,7 @@ availability. RECOMMENDED initial parameters: 3 controllers, `t = 2`; 3 recovery
 # 5. Cryptographic Requirements
 
 ## 5.1 Hashing
-`H(tag, data) = SHA-256("AegisMesh-v0/" || tag || 0x00 || data)`. Merkle hashing follows
+`H(tag, data) = SHA-256("KeyWitness-v0/" || tag || 0x00 || data)`. Merkle hashing follows
 RFC 9162 Section 2.1 exactly (leaf prefix 0x00, node prefix 0x01, plain SHA-256).
 
 ## 5.2 Signature suites
@@ -78,7 +78,7 @@ RFC 9162 Section 2.1 exactly (leaf prefix 0x00, node prefix 0x01, plain SHA-256)
 | 0x0003 | Ed25519 AND ML-DSA-65 | 32‖1952 | 64‖3309 |
 
 Every signature is computed over
-`"AegisMesh-v0/sig" || 0x00 || suite(uint16) || uint8(len(ctx)) || ctx || message`.
+`"KeyWitness-v0/sig" || 0x00 || suite(uint16) || uint8(len(ctx)) || ctx || message`.
 For suite 0x0003 both components sign this same input and BOTH MUST verify. Binding the
 suite code prevents component stripping. Contexts: `identity-event`, `log-checkpoint`,
 `witness-cosignature`. `KeyId = H("key-id", suite || public_key)`.
@@ -197,7 +197,7 @@ MUST be refused while another transfer is pending (unless that one is older than
 Genesis and bind_finalize MUST carry domain attestations from at least `q` distinct witnesses
 of `W`, each within [event.timestamp − 300 s, event.timestamp + 3600 s]; an invalid or duplicate
 attestation from a member of `W` invalidates the event. A witness issues an attestation only
-after observing `_aegismesh.<domain> TXT "aegismesh1 id=<hex identity_id>"` from its own
+after observing `_keywitness.<domain> TXT "keywitness1 id=<hex identity_id>"` from its own
 resolver. Attestations are collected at submission; checkpoint validation verifies them
 offline and MUST NOT query DNS, so DNS changes cannot cause witnesses to diverge.
 A witness MUST cosign a checkpoint only if: the log signature verifies; the request
@@ -211,9 +211,9 @@ proof of witness misbehaviour.
 
 The client MUST offer `server_certificate_type = RawPublicKey` only, for pinned domains,
 and MUST NOT fall back to X.509 for them. The server's `Certificate` message contains one
-`CertificateEntry` with the operational SPKI and an `aegismesh_evidence` extension
-(codepoint TBD, Section 13; the prototype uses experimental value 0xAE57) carrying an
-`EvidenceBundle`. The client MUST send an empty `aegismesh_evidence` extension in its ClientHello;
+`CertificateEntry` with the operational SPKI and an `keywitness_evidence` extension
+(codepoint TBD, Section 13; the prototype uses private-use value 0xFF4B) carrying an
+`EvidenceBundle`. The client MUST send an empty `keywitness_evidence` extension in its ClientHello;
 the server MUST NOT send the entry extension otherwise.
 
 The client MUST, before accepting `CertificateVerify`:
@@ -273,15 +273,15 @@ Privacy: clients make no lookups; the log publishes domain names and rotation ti
 
 # 13. IANA Considerations (potential)
 
-A TLS ExtensionType `aegismesh_evidence` (CertificateEntry, TLS 1.3); a registry of
-AegisMesh signature suites; a registry of event types.
+A TLS ExtensionType `keywitness_evidence` (CertificateEntry, TLS 1.3); a registry of
+KeyWitness signature suites; a registry of event types.
 
 # 14. Deployment Considerations
 
-Incremental path: (1) dual authentication — Web PKI certificate plus AegisMesh evidence,
-clients that understand AegisMesh verify both; (2) authenticated opt-in commitment recorded in
+Incremental path: (1) dual authentication — Web PKI certificate plus KeyWitness evidence,
+clients that understand KeyWitness verify both; (2) authenticated opt-in commitment recorded in
 the log and cached by clients (HSTS-like, but recoverable via Section 7, avoiding HPKP's
-bricking failure mode); (3) AegisMesh-only for committed domains. Witness sets would be
+bricking failure mode); (3) KeyWitness-only for committed domains. Witness sets would be
 governed like CT log lists; operators could reuse the cosigner ecosystem being built for
 Merkle Tree Certificates.
 

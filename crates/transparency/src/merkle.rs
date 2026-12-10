@@ -2,7 +2,7 @@
 //! consistency proofs. Implemented directly from the definitions in RFC 9162
 //! sections 2.1.1-2.1.4.
 
-use aegis_crypto::{sha256, sha256_parts, Digest32};
+use keywitness_crypto::{sha256, sha256_parts, Digest32};
 
 pub fn leaf_hash(data: &[u8]) -> Digest32 {
     sha256_parts(&[&[0x00], data])
@@ -82,7 +82,7 @@ pub fn verify_inclusion(leaf: &Digest32, index: u64, size: u64, proof: &[Digest3
         f_n >>= 1;
         s_n >>= 1;
     }
-    s_n == 0 && aegis_crypto::ct_eq(&r, expected_root)
+    s_n == 0 && keywitness_crypto::ct_eq(&r, expected_root)
 }
 
 /// SUBPROOF(m, D[n], b) from RFC 9162 2.1.4.1.
@@ -117,7 +117,7 @@ pub fn verify_consistency(
     second_root: &Digest32,
     proof: &[Digest32],
 ) -> bool {
-    use aegis_crypto::ct_eq;
+    use keywitness_crypto::ct_eq;
     if first == 0 || first > second {
         return false;
     }
@@ -188,7 +188,7 @@ mod tests {
                 }
                 // NOTE: a proof is only meaningful relative to an authenticated (size, root)
                 // pair: e.g. for n=3, m=0 the same proof also verifies against size 4 and the
-                // same root. AegisMesh always takes size and root from a signed checkpoint.
+                // same root. KeyWitness always takes size and root from a signed checkpoint.
                 // What must fail is the same proof against the root of a different tree:
                 let other = root(&leaves(n + 1));
                 assert!(!verify_inclusion(&l[m], m as u64, n as u64 + 1, &p, &other), "n={n} m={m}");

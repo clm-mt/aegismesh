@@ -1,4 +1,4 @@
-# AegisMesh long-term simulation
+# KeyWitness long-term simulation
 
 2 identities, 1 years, weekly op-key rotation (authorize + revoke), yearly controller
 rotation, controllers migrate Ed25519 -> hybrid Ed25519+ML-DSA-65 at year 0, 2%/year domain

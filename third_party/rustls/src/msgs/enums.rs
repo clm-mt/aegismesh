@@ -110,8 +110,8 @@ enum_builder! {
         TrustedCAKeys => 0x0003,
         TruncatedHMAC => 0x0004,
         StatusRequest => 0x0005,
-        /// AegisMesh evidence (experimental codepoint, draft-grima-tls-aegismesh-00; NOT IANA-assigned)
-        AegisMeshEvidence => 0xae57,
+        /// KeyWitness evidence (experimental codepoint, draft-grima-tls-keywitness-00; NOT IANA-assigned)
+        KeyWitnessEvidence => 0xff4b,
         UserMapping => 0x0006,
         ClientAuthz => 0x0007,
         ServerAuthz => 0x0008,

@@ -1,7 +1,7 @@
-//! AegisMesh client.
+//! KeyWitness client.
 //!
-//! [`verify_evidence`] is the complete AegisMesh authentication decision for a
-//! TLS connection. [`AegisVerifier`] plugs it into rustls as an RFC 7250
+//! [`verify_evidence`] is the complete KeyWitness authentication decision for a
+//! TLS connection. [`KeyWitnessVerifier`] plugs it into rustls as an RFC 7250
 //! `ServerCertVerifier`, so the decision is made *inside* the TLS 1.3 handshake:
 //!
 //! 1. the server's `Certificate` message carries its raw public key (SPKI) and,
@@ -13,10 +13,10 @@
 //! If either step fails rustls sends a fatal alert and the connection never
 //! reaches application data. There is no fallback to X.509 for pinned domains.
 
-use aegis_crypto::{ct_eq, sha256, Digest32};
-use aegis_protocol::hexfmt::*;
-use aegis_protocol::*;
-use aegis_transparency::{verify_signed_checkpoint, verify_state_inclusion, CheckpointError, WitnessPolicy};
+use keywitness_crypto::{ct_eq, sha256, Digest32};
+use keywitness_protocol::hexfmt::*;
+use keywitness_protocol::*;
+use keywitness_transparency::{verify_signed_checkpoint, verify_state_inclusion, CheckpointError, WitnessPolicy};
 use rustls::client::danger::{HandshakeSignatureValid, ServerCertVerified, ServerCertVerifier};
 use rustls::crypto::{verify_tls13_signature_with_raw_key, CryptoProvider};
 use rustls::pki_types::{CertificateDer, ServerName, SubjectPublicKeyInfoDer, UnixTime};
@@ -32,9 +32,9 @@ pub enum AuthError {
     FirstContactNeedsWebPki,
     #[error("server name is not a DNS name")]
     BadServerName,
-    #[error("no AegisMesh identity is provisioned for {0} (no secure bootstrap)")]
+    #[error("no KeyWitness identity is provisioned for {0} (no secure bootstrap)")]
     UnknownIdentity(String),
-    #[error("no AegisMesh evidence stapled in the handshake")]
+    #[error("no KeyWitness evidence stapled in the handshake")]
     NoEvidence,
     #[error("malformed evidence: {0}")]
     MalformedEvidence(DecodeError),
@@ -97,7 +97,7 @@ pub struct TrustConfig {
     pub accept_transfers: bool,
     /// Certificate-key mode: a FIRST contact (no static or learned pin) additionally needs the
     /// browser's ordinary Web PKI validation to pass (multi-channel bootstrap). Afterwards the
-    /// AegisMesh identity alone decides. Defends a DNS hijack that predates registration.
+    /// KeyWitness identity alone decides. Defends a DNS hijack that predates registration.
     #[serde(default = "default_true")]
     pub first_contact_requires_webpki: bool,
 }
@@ -184,7 +184,7 @@ mod hex_d32 {
     }
     pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<[u8; 32], D::Error> {
         let s = String::deserialize(d)?;
-        aegis_protocol::hexfmt::d32_from_hex(&s).map_err(serde::de::Error::custom)
+        keywitness_protocol::hexfmt::d32_from_hex(&s).map_err(serde::de::Error::custom)
     }
 }
 
@@ -262,7 +262,7 @@ pub struct Verified {
     pub trust_basis: &'static str,
 }
 
-/// The AegisMesh authentication decision (pure except for the rollback store).
+/// The KeyWitness authentication decision (pure except for the rollback store).
 pub fn verify_evidence(
     policy: &ClientPolicy,
     store: &Mutex<SeenStore>,
@@ -368,14 +368,14 @@ pub fn verify_evidence(
     })
 }
 
-/// AegisMesh authentication of an ordinary X.509 TLS connection (browser integration).
+/// KeyWitness authentication of an ordinary X.509 TLS connection (browser integration).
 ///
 /// The site keeps its usual certificate (any CA, or self-signed). The browser's TLS stack
 /// performs the handshake, which proves possession of the leaf key; this function decides
 /// whether that key is the one the witness-confirmed identity bound to `server_name`
 /// currently authorises. The CA's opinion is irrelevant: a mis-issued or rogue certificate
 /// has a different key and is refused. `evidence` is the bundle the site publishes at
-/// `/.well-known/aegismesh` (self-authenticating, so it may be fetched over any channel).
+/// `/.well-known/keywitness` (self-authenticating, so it may be fetched over any channel).
 ///
 /// `webpki_ok`: whether the browser's ordinary certificate validation succeeded for this
 /// connection. With `first_contact_requires_webpki`, a domain with no pin is refused unless it
@@ -404,10 +404,10 @@ pub fn verify_certificate(
 pub fn explain(reason: &str) -> &'static str {
     const M: &[(&str, &str)] = &[
         ("UnauthorisedKey", "The server's key is not one the site's identity has authorised. This is what a hijack or a mis-issued certificate looks like: someone else answered for this name."),
-        ("FirstContactNeedsWebPki", "This is the first visit to this AegisMesh site, and its certificate is not valid to the ordinary certificate system. A first visit needs both checks; later visits rely on the site's identity alone."),
+        ("FirstContactNeedsWebPki", "This is the first visit to this KeyWitness site, and its certificate is not valid to the ordinary certificate system. A first visit needs both checks; later visits rely on the site's identity alone."),
         ("BadServerKey", "The server's key type is not supported, or its certificate could not be read."),
-        ("NoEvidence", "The site published no AegisMesh proof, or the proof was stripped in transit."),
-        ("MalformedEvidence", "The site's AegisMesh proof is damaged or not a proof at all."),
+        ("NoEvidence", "The site published no KeyWitness proof, or the proof was stripped in transit."),
+        ("MalformedEvidence", "The site's KeyWitness proof is damaged or not a proof at all."),
         ("UnknownIdentity", "No identity is known for this domain, and first-contact validation is not allowed by your settings."),
         ("NotBound", "This identity is not currently the one bound to the domain (a transfer is pending, or it was replaced)."),
         ("IdentityMismatch", "The site presented a different identity from the one you have seen before for this domain."),
@@ -427,16 +427,16 @@ pub fn explain(reason: &str) -> &'static str {
 /// Shared slot recording the last successful verification (for reporting).
 pub type LastVerified = Arc<Mutex<Option<Verified>>>;
 
-/// rustls verifier enforcing AegisMesh authentication over RFC 7250 raw public keys.
+/// rustls verifier enforcing KeyWitness authentication over RFC 7250 raw public keys.
 #[derive(Debug)]
-pub struct AegisVerifier {
+pub struct KeyWitnessVerifier {
     pub policy: Arc<ClientPolicy>,
     pub store: Arc<Mutex<SeenStore>>,
     pub provider: Arc<CryptoProvider>,
     pub last: LastVerified,
-    /// Proof obtained outside the handshake (`/.well-known/aegismesh`), used only when the
+    /// Proof obtained outside the handshake (`/.well-known/keywitness`), used only when the
     /// server sends none in-band: stock TLS servers (e.g. nginx/OpenSSL with RFC 7250 raw
-    /// keys) cannot send the AegisMesh extension. The proof is self-authenticating and is
+    /// keys) cannot send the KeyWitness extension. The proof is self-authenticating and is
     /// bound to the handshake by the key check, so its transport does not matter.
     pub external_evidence: Option<Vec<u8>>,
 }
@@ -445,7 +445,7 @@ fn tls_err(e: AuthError) -> TlsError {
     TlsError::InvalidCertificate(CertificateError::Other(OtherError(Arc::new(e))))
 }
 
-impl ServerCertVerifier for AegisVerifier {
+impl ServerCertVerifier for KeyWitnessVerifier {
     fn verify_server_cert(
         &self,
         end_entity: &CertificateDer<'_>,
@@ -462,7 +462,7 @@ impl ServerCertVerifier for AegisVerifier {
             _ => return Err(tls_err(AuthError::BadServerName)),
         };
         // In RFC 7250 mode `end_entity` is the server's SubjectPublicKeyInfo.
-        // The AegisMesh bundle travels in the same CertificateEntry (see ADR-0003).
+        // The KeyWitness bundle travels in the same CertificateEntry (see ADR-0003).
         let evidence = match (&self.external_evidence, ocsp_response.is_empty()) {
             (Some(e), true) => e.as_slice(),
             _ => ocsp_response,
@@ -479,7 +479,7 @@ impl ServerCertVerifier for AegisVerifier {
         _cert: &CertificateDer<'_>,
         _dss: &DigitallySignedStruct,
     ) -> Result<HandshakeSignatureValid, TlsError> {
-        Err(TlsError::General("AegisMesh requires TLS 1.3".into()))
+        Err(TlsError::General("KeyWitness requires TLS 1.3".into()))
     }
 
     fn verify_tls13_signature(
@@ -532,7 +532,7 @@ pub fn client_config_with_evidence(
 ) -> anyhow::Result<(rustls::ClientConfig, LastVerified)> {
     let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
     let last: LastVerified = Arc::new(Mutex::new(None));
-    let verifier = AegisVerifier { policy, store, provider: provider.clone(), last: last.clone(), external_evidence };
+    let verifier = KeyWitnessVerifier { policy, store, provider: provider.clone(), last: last.clone(), external_evidence };
     let builder = match time {
         Some(t) => rustls::ClientConfig::builder_with_details(provider, t),
         None => rustls::ClientConfig::builder_with_provider(provider),

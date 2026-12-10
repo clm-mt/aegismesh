@@ -1,8 +1,8 @@
-//! AegisMesh transparency layer.
+//! KeyWitness transparency layer.
 //!
 //! * An append-only RFC 9162 Merkle log whose leaves are canonical `SignedEvent`s.
 //! * A *validated* replica (`LogState`): every appended event must be an
-//!   authorised transition of its identity (via `aegis-identity`), at most one
+//!   authorised transition of its identity (via `keywitness-identity`), at most one
 //!   event per (identity, seq) can ever be appended, and at most one identity
 //!   may claim a DNS name.
 //! * A state tree: an RFC 9162 Merkle tree over `identity_id || seq || H(state)`
@@ -15,9 +15,9 @@
 
 pub mod merkle;
 
-use aegis_crypto::{ct_eq, Digest32, PublicKey, SigningKey};
-use aegis_identity::{apply, genesis, IdentityRecord, TransitionError};
-use aegis_protocol::*;
+use keywitness_crypto::{ct_eq, Digest32, PublicKey, SigningKey};
+use keywitness_identity::{apply, genesis, IdentityRecord, TransitionError};
+use keywitness_protocol::*;
 use std::collections::{BTreeMap, BTreeSet};
 use thiserror::Error;
 
@@ -339,8 +339,8 @@ impl LogState {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use aegis_crypto::Suite;
-    use aegis_identity::build;
+    use keywitness_crypto::Suite;
+    use keywitness_identity::build;
 
     const T0: u64 = 1_800_000_000;
 

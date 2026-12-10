@@ -1,9 +1,9 @@
-//! AegisMesh browser gateway.
+//! KeyWitness browser gateway.
 //!
-//! No browser speaks RFC 7250 raw-public-key TLS or verifies AegisMesh evidence, so this
+//! No browser speaks RFC 7250 raw-public-key TLS or verifies KeyWitness evidence, so this
 //! small local agent does it for them:
 //!
-//!   browser --(loopback HTTP)--> aegis-gateway --(TLS 1.3, raw key + AegisMesh evidence)--> site
+//!   browser --(loopback HTTP)--> keywitness-gateway --(TLS 1.3, raw key + KeyWitness evidence)--> site
 //!
 //! Zero browser configuration: open `http://<domain>.localhost:7777/`. Browsers resolve
 //! every `*.localhost` name to the loopback interface without DNS and treat it as a
@@ -17,8 +17,8 @@
 //! * Every request opens a fresh handshake (no pooling), so every response is backed by
 //!   evidence verified at most `max_checkpoint_age` ago.
 
-use aegis_client::{client_config, ClientPolicy, LastVerified, SeenStore, Verified};
-use aegis_protocol::DnsName;
+use keywitness_client::{client_config, ClientPolicy, LastVerified, SeenStore, Verified};
+use keywitness_protocol::DnsName;
 use axum::body::{Body, Bytes};
 use axum::extract::{Request, State};
 use axum::http::{header, HeaderMap, HeaderValue, StatusCode};
@@ -35,22 +35,22 @@ struct Args {
     #[arg(long, env = "TRUST_FILE")]
     trust: String,
     /// Where learned pins and rollback state are kept.
-    #[arg(long, env = "STATE_FILE", default_value = "aegis-gateway-state.json")]
+    #[arg(long, env = "STATE_FILE", default_value = "keywitness-gateway-state.json")]
     state: String,
-    /// TCP port of AegisMesh sites.
+    /// TCP port of KeyWitness sites.
     #[arg(long, env = "SITE_PORT", default_value_t = 443)]
     site_port: u16,
     /// Lab only: `domain=host[,domain=host]` DNS overrides (e.g. to simulate a DNS hijack).
     #[arg(long, env = "RESOLVE", default_value = "")]
     resolve: String,
-    /// Browser-embedding mode: requests carrying `x-aegismesh-token: <TOKEN>` may name their
-    /// target in `x-aegismesh-target` and use `/v0/classify`. Generated per launch by the browser.
+    /// Browser-embedding mode: requests carrying `x-keywitness-token: <TOKEN>` may name their
+    /// target in `x-keywitness-target` and use `/v0/classify`. Generated per launch by the browser.
     #[arg(long, env = "GATEWAY_TOKEN")]
     token: Option<String>,
-    /// Nameserver for `_aegismesh` discovery (default: system resolver).
+    /// Nameserver for `_keywitness` discovery (default: system resolver).
     #[arg(long, env = "DNS_SERVER")]
     dns_server: Option<String>,
-    /// Print `AEGIS_GATEWAY_READY <port>` on stdout once listening (for embedding).
+    /// Print `KEYWITNESS_GATEWAY_READY <port>` on stdout once listening (for embedding).
     #[arg(long, env = "ANNOUNCE", default_value_t = false)]
     announce: bool,
 }
@@ -62,20 +62,20 @@ struct App {
     recent: Mutex<BTreeMap<String, (u64, Result<Verified, String>)>>,
     site_port: u16,
     token: Option<String>,
-    dns: Option<aegis_witness::DnsTxt>,
-    /// host -> (checked_at, is AegisMesh)
+    dns: Option<keywitness_witness::DnsTxt>,
+    /// host -> (checked_at, is KeyWitness)
     classified: Mutex<BTreeMap<String, (u64, bool)>>,
 }
 
 fn authed(app: &App, req: &Request) -> bool {
-    match (&app.token, req.headers().get("x-aegismesh-token").and_then(|v| v.to_str().ok())) {
+    match (&app.token, req.headers().get("x-keywitness-token").and_then(|v| v.to_str().ok())) {
         (Some(t), Some(g)) => t.len() == g.len() && t.bytes().zip(g.bytes()).fold(0u8, |a, (x, y)| a | (x ^ y)) == 0,
         _ => false,
     }
 }
 
-/// Is `host` an AegisMesh site? Learned pin => yes (sticky, like HSTS). Otherwise look for
-/// `_aegismesh.<host>` TXT. Fail-open to the browser's normal TLS only if neither exists.
+/// Is `host` an KeyWitness site? Learned pin => yes (sticky, like HSTS). Otherwise look for
+/// `_keywitness.<host>` TXT. Fail-open to the browser's normal TLS only if neither exists.
 async fn classify(app: &App, host: &str) -> (bool, &'static str) {
     if DnsName::new(host).is_err() {
         return (false, "not-a-domain");
@@ -89,7 +89,7 @@ async fn classify(app: &App, host: &str) -> (bool, &'static str) {
         }
     }
     let Some(dns) = &app.dns else { return (false, "no-resolver") };
-    let found = dns.lookup(host).await.map(|v| v.iter().any(|x| x.starts_with("aegismesh1 "))).unwrap_or(false);
+    let found = dns.lookup(host).await.map(|v| v.iter().any(|x| x.starts_with("keywitness1 "))).unwrap_or(false);
     app.classified.lock().unwrap().insert(host.to_string(), (now(), found));
     (found, if found { "dns" } else { "none" })
 }
@@ -102,7 +102,7 @@ fn esc(s: &str) -> String {
     s.replace('&', "&amp;").replace('<', "&lt;").replace('>', "&gt;").replace('"', "&quot;")
 }
 
-/// Which AegisMesh domain does this request target? `None` = the gateway's own pages.
+/// Which KeyWitness domain does this request target? `None` = the gateway's own pages.
 fn target(req: &Request) -> Result<Option<String>, String> {
     let host = req
         .uri()
@@ -112,7 +112,7 @@ fn target(req: &Request) -> Result<Option<String>, String> {
         .unwrap_or_default()
         .to_ascii_lowercase();
     let host = host.trim_end_matches('.');
-    if matches!(host, "" | "localhost" | "aegis.localhost" | "127.0.0.1") {
+    if matches!(host, "" | "localhost" | "keywitness.localhost" | "127.0.0.1") {
         return Ok(None);
     }
     let domain = host.strip_suffix(".localhost").unwrap_or(host);
@@ -126,8 +126,8 @@ fn short(id: &[u8; 32]) -> String {
 
 fn banner(v: &Verified) -> String {
     format!(
-        r#"<div id="aegismesh-bar" style="all:initial;position:sticky;top:0;z-index:2147483647;display:block;background:#0b3d2e;color:#e8fff4;font:13px/1.5 system-ui,sans-serif;padding:6px 12px;border-bottom:2px solid #2fd39a">
-<b style="all:unset;font-weight:700">&#128274; AegisMesh verified</b> &middot; {d} &middot; identity {id}&hellip; &middot; {c}/4 witnesses &middot; evidence {age}s old &middot; key {suite} &middot; {basis} &middot; <i style="all:unset;font-style:italic">no certificate authority involved</i></div>"#,
+        r#"<div id="keywitness-bar" style="all:initial;position:sticky;top:0;z-index:2147483647;display:block;background:#0b3d2e;color:#e8fff4;font:13px/1.5 system-ui,sans-serif;padding:6px 12px;border-bottom:2px solid #2fd39a">
+<b style="all:unset;font-weight:700">&#128274; KeyWitness verified</b> &middot; {d} &middot; identity {id}&hellip; &middot; {c}/4 witnesses &middot; evidence {age}s old &middot; key {suite} &middot; {basis} &middot; <i style="all:unset;font-style:italic">no certificate authority involved</i></div>"#,
         d = esc(&v.domain),
         id = short(&v.identity_id),
         c = v.cosignatures,
@@ -158,18 +158,18 @@ fn inject(html: &[u8], bar: &str) -> Vec<u8> {
 }
 
 /// Plain-language explanation of a verification failure.
-use aegis_client::explain;
+use keywitness_client::explain;
 
 fn error_page(domain: &str, reason: &str) -> Response {
     let body = format!(
         r#"<!doctype html><meta charset="utf-8"><title>Not verified: {d}</title>
 <body style="font:16px/1.5 system-ui,sans-serif;max-width:46rem;margin:4rem auto;padding:0 1rem;color:#222">
 <h1 style="color:#b00020">&#9888; {d} could not be verified</h1>
-<p>The AegisMesh gateway refused this connection. The site did not prove that it holds a key
+<p>The KeyWitness gateway refused this connection. The site did not prove that it holds a key
 currently authorised by the identity bound to <b>{d}</b>, confirmed by a quorum of independent witnesses.</p>
 <p style="font-weight:600">{x}</p>
 <details><summary>Technical details</summary><pre style="background:#f6f6f6;padding:1rem;white-space:pre-wrap">{r}</pre></details>
-<p>There is no "proceed anyway" option. <a href="http://aegis.localhost:7777/">Gateway status</a></p>"#,
+<p>There is no "proceed anyway" option. <a href="http://keywitness.localhost:7777/">Gateway status</a></p>"#,
         d = esc(domain),
         r = esc(reason),
         x = esc(explain(reason))
@@ -209,12 +209,12 @@ async fn status_page(app: &App) -> Response {
         .map(|(d, l)| format!("<tr><td>{}</td><td><code>{}</code></td><td>{}</td></tr>", esc(d), hex::encode(l.identity_id), l.checkpoint_size))
         .collect();
     Html(format!(
-        r#"<!doctype html><meta charset="utf-8"><title>AegisMesh gateway</title>
+        r#"<!doctype html><meta charset="utf-8"><title>KeyWitness gateway</title>
 <body style="font:15px/1.5 system-ui,sans-serif;max-width:60rem;margin:3rem auto;padding:0 1rem">
-<h1>AegisMesh gateway</h1>
-<p>Open any AegisMesh site as <code>http://&lt;domain&gt;.localhost:7777/</code>, for example
-<a href="http://shop.aegis.test.localhost:7777/">shop.aegis.test</a>. The gateway connects with TLS 1.3 using the
-site's raw public key and verifies its AegisMesh evidence. No X.509 certificate or certificate authority is involved.</p>
+<h1>KeyWitness gateway</h1>
+<p>Open any KeyWitness site as <code>http://&lt;domain&gt;.localhost:7777/</code>, for example
+<a href="http://shop.keywitness.test.localhost:7777/">shop.keywitness.test</a>. The gateway connects with TLS 1.3 using the
+site's raw public key and verifies its KeyWitness evidence. No X.509 certificate or certificate authority is involved.</p>
 <h2>Recent sites</h2><table cellpadding=6><tr><th></th><th>domain</th><th>when</th><th>result</th></tr>{rows}</table>
 <h2>Learned identities</h2><table cellpadding=6><tr><th>domain</th><th>identity</th><th>checkpoint floor</th></tr>{pins}</table>"#
     ))
@@ -227,13 +227,13 @@ async fn handle(State(app): State<Arc<App>>, req: Request) -> Response {
     let browser = authed(&app, &req);
     if browser && req.uri().path() == "/v0/classify" {
         let host = req.uri().query().and_then(|q| q.strip_prefix("host=")).unwrap_or("").to_ascii_lowercase();
-        let (aegis, basis) = classify(&app, &host).await;
-        return axum::Json(serde_json::json!({"host": host, "aegis": aegis, "basis": basis})).into_response();
+        let (keywitness, basis) = classify(&app, &host).await;
+        return axum::Json(serde_json::json!({"host": host, "keywitness": keywitness, "basis": basis})).into_response();
     }
     if browser && req.uri().path() == "/v0/status" {
         return status_page(&app).await;
     }
-    let forced = if browser { req.headers().get("x-aegismesh-target").and_then(|v| v.to_str().ok()).map(str::to_string) } else { None };
+    let forced = if browser { req.headers().get("x-keywitness-target").and_then(|v| v.to_str().ok()).map(str::to_string) } else { None };
     let domain = match forced.map(|d| DnsName::new(&d).map(|_| Some(d)).map_err(|_| "bad target".to_string())).unwrap_or_else(|| target(&req)) {
         Ok(Some(d)) => d,
         Ok(None) => return status_page(&app).await,
@@ -244,7 +244,7 @@ async fn handle(State(app): State<Arc<App>>, req: Request) -> Response {
     let method = req.method().clone();
     let mut headers = HeaderMap::new();
     for (k, v) in req.headers() {
-        if !HOP.contains(&k.as_str()) && !k.as_str().starts_with("x-aegismesh-") {
+        if !HOP.contains(&k.as_str()) && !k.as_str().starts_with("x-keywitness-") {
             headers.append(k.clone(), v.clone());
         }
     }
@@ -256,7 +256,7 @@ async fn handle(State(app): State<Arc<App>>, req: Request) -> Response {
     let v = app.last.lock().unwrap().clone().filter(|v| v.domain == domain);
     let resp = match (res, v) {
         (Ok(r), Some(v)) => Ok((r, v)),
-        (Ok(_), None) => Err("connection succeeded but no AegisMesh verification was recorded".to_string()),
+        (Ok(_), None) => Err("connection succeeded but no KeyWitness verification was recorded".to_string()),
         (Err(e), _) => Err(reason(&e)),
     };
     let (r, v) = match resp {
@@ -280,12 +280,12 @@ async fn handle(State(app): State<Arc<App>>, req: Request) -> Response {
             out.insert(k, h);
         }
     };
-    ins(&mut out, "x-aegismesh-identity", hex::encode(v.identity_id));
-    ins(&mut out, "x-aegismesh-witnesses", v.cosignatures.to_string());
-    ins(&mut out, "x-aegismesh-trust-basis", v.trust_basis.to_string());
-    ins(&mut out, "x-aegismesh-key-suite", v.key_suite.name().to_string());
-    ins(&mut out, "x-aegismesh-evidence-age", v.checkpoint_age.to_string());
-    ins(&mut out, "x-aegismesh-state-seq", v.state_seq.to_string());
+    ins(&mut out, "x-keywitness-identity", hex::encode(v.identity_id));
+    ins(&mut out, "x-keywitness-witnesses", v.cosignatures.to_string());
+    ins(&mut out, "x-keywitness-trust-basis", v.trust_basis.to_string());
+    ins(&mut out, "x-keywitness-key-suite", v.key_suite.name().to_string());
+    ins(&mut out, "x-keywitness-evidence-age", v.checkpoint_age.to_string());
+    ins(&mut out, "x-keywitness-state-seq", v.state_seq.to_string());
     let is_html = out.get(header::CONTENT_TYPE).and_then(|c| c.to_str().ok()).is_some_and(|c| c.starts_with("text/html"));
     let bytes: Bytes = r.bytes().await.unwrap_or_default();
     // In browser mode the browser shows its own verified indicator; no page injection.
@@ -320,7 +320,7 @@ async fn main() -> anyhow::Result<()> {
         Some(h) => Some(tokio::net::lookup_host((h.as_str(), 53)).await?.next().ok_or_else(|| anyhow::anyhow!("DNS_SERVER {h}"))?.ip()),
         None => None,
     };
-    let dns = aegis_witness::DnsTxt::new(dns_ip).map_err(|e| tracing::warn!("no DNS discovery: {e}")).ok();
+    let dns = keywitness_witness::DnsTxt::new(dns_ip).map_err(|e| tracing::warn!("no DNS discovery: {e}")).ok();
     let app = Arc::new(App {
         http,
         last,
@@ -334,9 +334,9 @@ async fn main() -> anyhow::Result<()> {
     let router = axum::Router::new().fallback(handle).with_state(app);
     let l = tokio::net::TcpListener::bind(&a.listen).await?;
     let port = l.local_addr()?.port();
-    tracing::info!("aegis-gateway on http://{} - open http://<domain>.localhost:{}/", a.listen, port);
+    tracing::info!("keywitness-gateway on http://{} - open http://<domain>.localhost:{}/", a.listen, port);
     if a.announce {
-        println!("AEGIS_GATEWAY_READY {port}");
+        println!("KEYWITNESS_GATEWAY_READY {port}");
     }
     axum::serve(l, router).await?;
     Ok(())

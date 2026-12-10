@@ -18,4 +18,4 @@ Sources: docs/research/RESEARCH.md. Ratings are qualitative engineering judgemen
 
 Decision: **A**, adopting C's pre-commitment for recovery and using B only as a possible
 bootstrap signal. A should interoperate with Merkle Tree Certificates (MTC): the same
-witness/cosigner ecosystem Chrome is building could cosign AegisMesh state roots.
+witness/cosigner ecosystem Chrome is building could cosign KeyWitness state roots.

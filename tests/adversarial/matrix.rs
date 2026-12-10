@@ -1,12 +1,12 @@
 //! Adversarial test matrix (mission section 11). Test names carry the scenario
 //! id used in TEST_RESULTS.md and docs/threat-model/THREAT_MODEL.md.
 
-use aegis_crypto::{SigningKey, Suite};
-use aegis_identity::TransitionError;
-use aegis_protocol::*;
-use aegis_tests::*;
-use aegis_transparency::{sign_checkpoint, verify_signed_checkpoint, LogError, LogState};
-use aegis_witness::{detect_equivocation, Fault, Witness, WitnessError};
+use keywitness_crypto::{SigningKey, Suite};
+use keywitness_identity::TransitionError;
+use keywitness_protocol::*;
+use keywitness_tests::*;
+use keywitness_transparency::{sign_checkpoint, verify_signed_checkpoint, LogError, LogState};
+use keywitness_witness::{detect_equivocation, Fault, Witness, WitnessError};
 use std::sync::Arc;
 
 fn lab() -> Lab {
@@ -41,12 +41,12 @@ fn s01_valid_identity_and_key_accepted() {
 fn s02_unknown_identity_rejected() {
     // (a) a domain with no pinned identity: no silent TOFU, rejected.
     let (lab, k) = serving_lab();
-    rejects(connect(server_cfg(&k, lab.bundle_bytes()), &client(&lab), "other.aegis.test"), "UnknownIdentity");
+    rejects(connect(server_cfg(&k, lab.bundle_bytes()), &client(&lab), "other.keywitness.test"), "UnknownIdentity");
     // (b) a different identity (attacker's own, perfectly valid, in the same log) for another domain.
     let mut lab = lab;
     let ctrl = keys(Suite::Ed25519, 3);
-    let mut g = aegis_identity::build::genesis_event(
-        "evil.aegis.test",
+    let mut g = keywitness_identity::build::genesis_event(
+        "evil.keywitness.test",
         ctrl.iter().map(|k| k.public_key().clone()).collect(),
         2,
         [1; 32],
@@ -58,12 +58,12 @@ fn s02_unknown_identity_rejected() {
     }
     let evil_id = g.event.hash();
     // The attacker legitimately controls DNS for their own domain.
-    lab.dns.set("evil.aegis.test", vec![aegis_witness::txt_value(&evil_id)]);
+    lab.dns.set("evil.keywitness.test", vec![keywitness_witness::txt_value(&evil_id)]);
     assert!(lab.attest(&mut g).is_empty());
     lab.log.append(g).unwrap();
     let rec = lab.log.records[&evil_id].clone();
     let ek = SigningKey::generate(Suite::Ed25519).unwrap();
-    let mut se = aegis_identity::build::event(
+    let mut se = keywitness_identity::build::event(
         &rec,
         lab.now,
         EventBody::AuthorizeKey { key: OperationalKey { spki_der: ek.spki_der().unwrap(), not_before: lab.now, not_after: lab.now + 3600 } },
@@ -75,7 +75,7 @@ fn s02_unknown_identity_rejected() {
     let evil_bundle = lab.log.evidence(&evil_id, &sc).unwrap().encode();
     rejects(connect(server_cfg(&ek, evil_bundle), &client(&lab), DOMAIN), "DomainMismatch");
     // (c) the attacker cannot register a second identity for the victim's domain.
-    let mut g2 = aegis_identity::build::genesis_event(
+    let mut g2 = keywitness_identity::build::genesis_event(
         DOMAIN,
         ctrl.iter().map(|k| k.public_key().clone()).collect(),
         2,
@@ -110,10 +110,10 @@ fn s04_stolen_single_controller_cannot_change_identity() {
     assert!(matches!(r, Err(LogError::Transition(TransitionError::InsufficientApprovals { .. }))), "{r:?}");
     // Even a compromised log operator cannot get it cosigned by honest witnesses:
     let mut forged = lab.log.clone();
-    let mut se = aegis_identity::build::event(&lab.record(), lab.now, EventBody::RevokeKey { spki_hash: [0; 32], reason: 0 });
+    let mut se = keywitness_identity::build::event(&lab.record(), lab.now, EventBody::RevokeKey { spki_hash: [0; 32], reason: 0 });
     se.approve(&stolen).unwrap();
     // bypass validation by pushing the raw entry into a tampered copy of the log
-    forged.leaf_hashes.push(aegis_transparency::merkle::leaf_hash(&se.encode()));
+    forged.leaf_hashes.push(keywitness_transparency::merkle::leaf_hash(&se.encode()));
     forged.entries.push(se.clone());
     let cp = forged.checkpoint(lab.now);
     let sig = sign_checkpoint(&lab.log_key, &cp);
@@ -133,7 +133,7 @@ fn s05_insufficient_witness_approvals_rejected() {
     let mut b = lab.bundle();
     for _ in 0..3 {
         let rogue = SigningKey::generate(Suite::Ed25519).unwrap();
-        b.checkpoint.cosignatures.push(aegis_transparency::cosign(&rogue, &b.checkpoint.checkpoint, lab.now));
+        b.checkpoint.cosignatures.push(keywitness_transparency::cosign(&rogue, &b.checkpoint.checkpoint, lab.now));
     }
     rejects(connect(server_cfg(&k, b.encode()), &client(&lab), DOMAIN), "Quorum");
 }
@@ -191,8 +191,8 @@ fn s09_conflicting_histories() {
     let mut view_a = base.log.clone();
     let mut view_b = base.log.clone();
     let rec = base.record();
-    let mut ev_a = aegis_identity::build::event(&rec, base.now, EventBody::UpdatePolicy { policy: IdentityPolicy::default() });
-    let mut ev_b = aegis_identity::build::event(
+    let mut ev_a = keywitness_identity::build::event(&rec, base.now, EventBody::UpdatePolicy { policy: IdentityPolicy::default() });
+    let mut ev_b = keywitness_identity::build::event(
         &rec,
         base.now,
         EventBody::AuthorizeKey { key: OperationalKey { spki_der: attacker.spki_der().unwrap(), not_before: base.now, not_after: base.now + 3600 } },
@@ -317,10 +317,10 @@ fn s10_s11_dns_hijack_with_compromised_ca_certificate_rejected() {
         t.join().unwrap();
         assert!(ok, "legacy client should accept the rogue CA certificate (that is the attack)");
     }
-    // The AegisMesh client for a committed domain never accepts X.509 authentication.
+    // The KeyWitness client for a committed domain never accepts X.509 authentication.
     let e = connect(rogue, &client(&lab), DOMAIN).unwrap_err();
     assert!(!e.is_empty());
-    eprintln!("S10/S11 AegisMesh client rejected rogue-CA server: {e}");
+    eprintln!("S10/S11 KeyWitness client rejected rogue-CA server: {e}");
 }
 
 #[test]
@@ -328,8 +328,8 @@ fn s12_protocol_downgrade_rejected() {
     let (lab, k) = serving_lab();
     // (a) TLS 1.2-only server
     let provider = Arc::new(rustls::crypto::aws_lc_rs::default_provider());
-    let resolver = aegis_server::AegisResolver::new();
-    resolver.set(aegis_server::certified_key(&k, lab.bundle_bytes()).unwrap());
+    let resolver = keywitness_server::KeyWitnessResolver::new();
+    resolver.set(keywitness_server::certified_key(&k, lab.bundle_bytes()).unwrap());
     let tls12 = rustls::ServerConfig::builder_with_provider(provider)
         .with_protocol_versions(&[&rustls::version::TLS12])
         .unwrap()
@@ -341,7 +341,7 @@ fn s12_protocol_downgrade_rejected() {
     let (rogue, _) = rogue_ca_server();
     assert!(connect(rogue, &client(&lab), DOMAIN).is_err());
     // (c) authorised key but evidence stripped
-    let mut ck = (*aegis_server::certified_key(&k, vec![]).unwrap()).clone();
+    let mut ck = (*keywitness_server::certified_key(&k, vec![]).unwrap()).clone();
     ck.ocsp = None;
     rejects(connect(server_cfg_ck(Arc::new(ck)), &client(&lab), DOMAIN), "NoEvidence");
 }
@@ -425,7 +425,7 @@ fn s16_recovery_after_compromise_succeeds_and_s17_malicious_recovery_rejected() 
     lab.submit(body, &s).unwrap();
     // incoming controllers revoke the stolen op key immediately
     lab.submit(
-        EventBody::RevokeKey { spki_hash: aegis_crypto::sha256(&stolen_op.spki_der().unwrap()), reason: 2 },
+        EventBody::RevokeKey { spki_hash: keywitness_crypto::sha256(&stolen_op.spki_der().unwrap()), reason: 2 },
         &[&new_ctrl[0], &new_ctrl[1]],
     )
     .unwrap();
@@ -566,9 +566,9 @@ mod fuzz_like {
             let i = pos.index(b.len());
             b[i] ^= 1 << bit;
             let policy = lab.0.clone();
-            let store = std::sync::Mutex::new(aegis_client::SeenStore::default());
+            let store = std::sync::Mutex::new(keywitness_client::SeenStore::default());
             let spki = k.spki_der().unwrap();
-            if aegis_client::verify_evidence(&policy, &store, DOMAIN, &spki, &b, lab.2 + 1).is_ok() {
+            if keywitness_client::verify_evidence(&policy, &store, DOMAIN, &spki, &b, lab.2 + 1).is_ok() {
                 let m = EvidenceBundle::decode_exact(&b).unwrap();
                 prop_assert_eq!(&m.state, &orig.state);
                 prop_assert_eq!(&m.checkpoint.checkpoint, &orig.checkpoint.checkpoint);
@@ -584,10 +584,10 @@ mod fuzz_like {
         }
     }
 
-    type Cached = (aegis_client::ClientPolicy, Vec<u8>, u64);
+    type Cached = (keywitness_client::ClientPolicy, Vec<u8>, u64);
     fn serving_lab_cached() -> (Cached, SigningKey) {
         use std::sync::OnceLock;
-        static C: OnceLock<(aegis_client::ClientPolicy, Vec<u8>, u64, Vec<u8>)> = OnceLock::new();
+        static C: OnceLock<(keywitness_client::ClientPolicy, Vec<u8>, u64, Vec<u8>)> = OnceLock::new();
         let c = C.get_or_init(|| {
             let (lab, k) = serving_lab();
             (lab.policy(600), lab.bundle_bytes(), lab.now, k.to_secret_bytes())

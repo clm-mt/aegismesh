@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Publish the current HEAD as one new commit on github.com/clm-mt/aegismesh (public).
+# Publish the current HEAD as one new commit on github.com/clm-mt/keywitness (public).
 # Private history (author e-mail, internal planning notes) is not published.
 set -euo pipefail
-REPO=${PUBLIC_REPO:-clm-mt/aegismesh}
+REPO=${PUBLIC_REPO:-clm-mt/keywitness}
 MSG=${1:?usage: publish-public.sh "commit message"}
 W=$(mktemp -d)
 trap 'rm -rf "$W"' EXIT

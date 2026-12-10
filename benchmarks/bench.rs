@@ -1,10 +1,10 @@
-//! Reproducible micro-benchmarks: AegisMesh vs conventional X.509 TLS 1.3.
-//! Run: `make benchmark` (= cargo run --release -p aegis-tests --bin bench).
+//! Reproducible micro-benchmarks: KeyWitness vs conventional X.509 TLS 1.3.
+//! Run: `make benchmark` (= cargo run --release -p keywitness-tests --bin bench).
 //! Loopback TCP on one machine; numbers describe CPU/protocol cost, not network RTT.
 
-use aegis_client::{verify_evidence, SeenStore};
-use aegis_crypto::{SigningKey, Suite};
-use aegis_tests::*;
+use keywitness_client::{verify_evidence, SeenStore};
+use keywitness_crypto::{SigningKey, Suite};
+use keywitness_tests::*;
 use std::io::{Read, Write};
 use std::net::{TcpListener, TcpStream};
 use std::sync::Arc;
@@ -110,7 +110,7 @@ fn x509_pair() -> (Arc<rustls::ServerConfig>, Arc<rustls::ClientConfig>) {
 
 fn main() {
     let n: usize = std::env::args().nth(1).and_then(|s| s.parse().ok()).unwrap_or(300);
-    println!("# AegisMesh benchmark (n = {n} handshakes per case, loopback, TLS 1.3, X25519MLKEM768)");
+    println!("# KeyWitness benchmark (n = {n} handshakes per case, loopback, TLS 1.3, X25519MLKEM768)");
     println!("host: {} cores, {}", std::thread::available_parallelism().map(|x| x.get()).unwrap_or(0), std::env::consts::ARCH);
     println!();
     println!("| case | median ms | p90 ms | server→client bytes | client→server bytes |");
@@ -120,9 +120,9 @@ fn main() {
     println!("| X.509 ECDSA-P256 leaf+intermediate (webpki) | {:.3} | {:.3} | {} | {} |", s.median_ms, s.p90_ms, s.server_to_client_bytes, s.client_to_server_bytes);
 
     for (label, ctrl, wit, op) in [
-        ("AegisMesh RPK Ed25519, Ed25519 witnesses", Suite::HybridEd25519MlDsa65, Suite::Ed25519, Suite::Ed25519),
-        ("AegisMesh RPK ML-DSA-65, Ed25519 witnesses", Suite::HybridEd25519MlDsa65, Suite::Ed25519, Suite::MlDsa65),
-        ("AegisMesh RPK ML-DSA-65, ML-DSA-65 witnesses (full PQ)", Suite::HybridEd25519MlDsa65, Suite::MlDsa65, Suite::MlDsa65),
+        ("KeyWitness RPK Ed25519, Ed25519 witnesses", Suite::HybridEd25519MlDsa65, Suite::Ed25519, Suite::Ed25519),
+        ("KeyWitness RPK ML-DSA-65, Ed25519 witnesses", Suite::HybridEd25519MlDsa65, Suite::Ed25519, Suite::MlDsa65),
+        ("KeyWitness RPK ML-DSA-65, ML-DSA-65 witnesses (full PQ)", Suite::HybridEd25519MlDsa65, Suite::MlDsa65, Suite::MlDsa65),
     ] {
         let mut lab = Lab::new(ctrl, wit);
         let k = lab.authorize_new_key(op, 86400);
@@ -175,7 +175,7 @@ fn main() {
     println!("| AuthorizeKey: 2 hybrid controller signatures + log validation | {:.2} |", t_auth[10]);
     println!("| Checkpoint: 4 witnesses validate + cosign (Ed25519) | {:.2} |", t_cp[10]);
     let ev = lab.log.entries.last().unwrap();
-    use aegis_protocol::Encode;
+    use keywitness_protocol::Encode;
     println!();
     println!("hybrid-signed identity event size: {} bytes (not sent in handshakes)", ev.encode().len());
     let _ = SigningKey::generate(Suite::Ed25519);

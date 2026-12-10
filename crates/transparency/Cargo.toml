@@ -1,14 +1,14 @@
 [package]
-name = "aegis-transparency"
-description = "AegisMesh transparency log: RFC 9162 Merkle proofs, validated log replica, state tree, checkpoints and witness quorum verification"
+name = "keywitness-transparency"
+description = "KeyWitness transparency log: RFC 9162 Merkle proofs, validated log replica, state tree, checkpoints and witness quorum verification"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [dependencies]
-aegis-crypto.workspace = true
-aegis-protocol.workspace = true
-aegis-identity.workspace = true
+keywitness-crypto.workspace = true
+keywitness-protocol.workspace = true
+keywitness-identity.workspace = true
 thiserror.workspace = true
 
 [dev-dependencies]

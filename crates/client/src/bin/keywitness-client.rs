@@ -1,7 +1,7 @@
-//! `aegis-client`: connect to an origin over TLS 1.3, authenticate it with
-//! AegisMesh (no X.509), and print a JSON report. Exit code 0 = authenticated.
+//! `keywitness-client`: connect to an origin over TLS 1.3, authenticate it with
+//! KeyWitness (no X.509), and print a JSON report. Exit code 0 = authenticated.
 
-use aegis_client::{client_config_with_evidence, ClientPolicy, SeenStore};
+use keywitness_client::{client_config_with_evidence, ClientPolicy, SeenStore};
 use clap::Parser;
 use serde_json::json;
 use std::io::{Read, Write};
@@ -27,7 +27,7 @@ struct Args {
     #[arg(long, default_value_t = 1)]
     repeat: usize,
     /// Proof file to use when the server staples none (stock servers, e.g. nginx/OpenSSL
-    /// raw-public-key mode). Fetch it from https://<site>/.well-known/aegismesh.
+    /// raw-public-key mode). Fetch it from https://<site>/.well-known/keywitness.
     #[arg(long)]
     evidence_file: Option<String>,
 }
@@ -63,7 +63,7 @@ fn main() {
                 "tls_version": format!("{:?}", conn.protocol_version()),
                 "cipher_suite": format!("{:?}", conn.negotiated_cipher_suite().map(|s| s.suite())),
                 "key_exchange": format!("{:?}", conn.negotiated_key_exchange_group().map(|g| g.name())),
-                "server_auth": "RFC 7250 raw public key + AegisMesh evidence (no X.509)",
+                "server_auth": "RFC 7250 raw public key + KeyWitness evidence (no X.509)",
                 "identity_id": hex::encode(v.identity_id),
                 "domain": v.domain,
                 "state_seq": v.state_seq,

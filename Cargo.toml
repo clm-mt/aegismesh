@@ -24,13 +24,13 @@ clap = { version = "4", features = ["derive", "env"] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 proptest = "1"
-aegis-crypto = { path = "crates/crypto" }
-aegis-protocol = { path = "crates/protocol" }
-aegis-identity = { path = "crates/identity" }
-aegis-transparency = { path = "crates/transparency" }
-aegis-witness = { path = "crates/witness" }
-aegis-client = { path = "crates/client" }
-aegis-server = { path = "crates/server" }
+keywitness-crypto = { path = "crates/crypto" }
+keywitness-protocol = { path = "crates/protocol" }
+keywitness-identity = { path = "crates/identity" }
+keywitness-transparency = { path = "crates/transparency" }
+keywitness-witness = { path = "crates/witness" }
+keywitness-client = { path = "crates/client" }
+keywitness-server = { path = "crates/server" }
 
 [profile.release]
 debug = 1

@@ -162,12 +162,12 @@ impl ExtensionProcessing {
         // Send status_request response if we have one.  This is not allowed
         // if we're resuming, and is only triggered if we have an OCSP response
         // to send.
-        let is_aegis = ocsp_response
-            .map(|o| o.starts_with(crate::msgs::handshake::AEGISMESH_MAGIC))
+        let is_keywitness = ocsp_response
+            .map(|o| o.starts_with(crate::msgs::handshake::KEYWITNESS_MAGIC))
             .unwrap_or(false);
-        if is_aegis {
-            // AegisMesh evidence is only sent to clients that offered the extension.
-            if for_resume || hello.aegismesh_evidence_request.is_none() {
+        if is_keywitness {
+            // KeyWitness evidence is only sent to clients that offered the extension.
+            if for_resume || hello.keywitness_evidence_request.is_none() {
                 ocsp_response.take();
             }
         } else if !for_resume

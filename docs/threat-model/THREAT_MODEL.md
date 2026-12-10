@@ -1,4 +1,4 @@
-# AegisMesh threat model (v0, 2026-12-09)
+# KeyWitness threat model (v0, 2026-12-09)
 
 ## Assets and security goal
 Goal (server authentication): a client that pins identity `I` for domain `D` completes a

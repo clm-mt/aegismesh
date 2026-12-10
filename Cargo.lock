@@ -3,214 +3,6 @@
 version = 4
 
 [[package]]
-name = "aegis-client"
-version = "0.1.0"
-dependencies = [
- "aegis-crypto",
- "aegis-protocol",
- "aegis-transparency",
- "anyhow",
- "clap",
- "hex",
- "rustls",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "aegis-controller"
-version = "0.1.0"
-dependencies = [
- "aegis-crypto",
- "aegis-identity",
- "aegis-protocol",
- "aegis-transparency",
- "anyhow",
- "axum",
- "clap",
- "hex",
- "reqwest",
- "rustls",
- "serde",
- "serde_json",
- "tokio",
- "tracing",
- "tracing-subscriber",
-]
-
-[[package]]
-name = "aegis-crypto"
-version = "0.1.0"
-dependencies = [
- "aws-lc-rs",
- "hex",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "aegis-gateway"
-version = "0.1.0"
-dependencies = [
- "aegis-client",
- "aegis-protocol",
- "aegis-witness",
- "anyhow",
- "axum",
- "clap",
- "hex",
- "reqwest",
- "rustls",
- "serde_json",
- "tokio",
- "tracing",
- "tracing-subscriber",
-]
-
-[[package]]
-name = "aegis-identity"
-version = "0.1.0"
-dependencies = [
- "aegis-crypto",
- "aegis-protocol",
- "proptest",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "aegis-log"
-version = "0.1.0"
-dependencies = [
- "aegis-crypto",
- "aegis-identity",
- "aegis-protocol",
- "aegis-transparency",
- "anyhow",
- "axum",
- "clap",
- "hex",
- "reqwest",
- "rustls",
- "serde",
- "serde_json",
- "tokio",
- "tracing",
- "tracing-subscriber",
-]
-
-[[package]]
-name = "aegis-protocol"
-version = "0.1.0"
-dependencies = [
- "aegis-crypto",
- "hex",
- "proptest",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "aegis-recovery"
-version = "0.1.0"
-dependencies = [
- "aegis-crypto",
- "aegis-identity",
- "aegis-protocol",
- "anyhow",
- "clap",
- "hex",
- "reqwest",
- "rustls",
- "serde_json",
-]
-
-[[package]]
-name = "aegis-server"
-version = "0.1.0"
-dependencies = [
- "aegis-crypto",
- "aegis-identity",
- "aegis-protocol",
- "anyhow",
- "axum",
- "clap",
- "hex",
- "rcgen",
- "reqwest",
- "rustls",
- "serde",
- "serde_json",
- "tokio",
- "tokio-rustls",
- "tracing",
- "tracing-subscriber",
-]
-
-[[package]]
-name = "aegis-tests"
-version = "0.1.0"
-dependencies = [
- "aegis-client",
- "aegis-crypto",
- "aegis-identity",
- "aegis-protocol",
- "aegis-server",
- "aegis-transparency",
- "aegis-verify",
- "aegis-witness",
- "anyhow",
- "hex",
- "proptest",
- "rcgen",
- "rustls",
- "serde_json",
-]
-
-[[package]]
-name = "aegis-transparency"
-version = "0.1.0"
-dependencies = [
- "aegis-crypto",
- "aegis-identity",
- "aegis-protocol",
- "hex",
- "proptest",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "aegis-verify"
-version = "0.1.0"
-dependencies = [
- "aegis-client",
- "aegis-protocol",
- "anyhow",
- "hex",
- "jni 0.21.1",
- "serde_json",
-]
-
-[[package]]
-name = "aegis-witness"
-version = "0.1.0"
-dependencies = [
- "aegis-crypto",
- "aegis-identity",
- "aegis-protocol",
- "aegis-transparency",
- "anyhow",
- "axum",
- "clap",
- "hex",
- "hickory-resolver",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
- "tracing",
- "tracing-subscriber",
-]
-
-[[package]]
 name = "aho-corasick"
 version = "1.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1283,6 +1075,214 @@ dependencies = [
  "cfg-if",
  "futures-util",
  "wasm-bindgen",
+]
+
+[[package]]
+name = "keywitness-client"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "hex",
+ "keywitness-crypto",
+ "keywitness-protocol",
+ "keywitness-transparency",
+ "rustls",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "keywitness-controller"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "axum",
+ "clap",
+ "hex",
+ "keywitness-crypto",
+ "keywitness-identity",
+ "keywitness-protocol",
+ "keywitness-transparency",
+ "reqwest",
+ "rustls",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "keywitness-crypto"
+version = "0.1.0"
+dependencies = [
+ "aws-lc-rs",
+ "hex",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "keywitness-gateway"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "axum",
+ "clap",
+ "hex",
+ "keywitness-client",
+ "keywitness-protocol",
+ "keywitness-witness",
+ "reqwest",
+ "rustls",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "keywitness-identity"
+version = "0.1.0"
+dependencies = [
+ "keywitness-crypto",
+ "keywitness-protocol",
+ "proptest",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "keywitness-log"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "axum",
+ "clap",
+ "hex",
+ "keywitness-crypto",
+ "keywitness-identity",
+ "keywitness-protocol",
+ "keywitness-transparency",
+ "reqwest",
+ "rustls",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "keywitness-protocol"
+version = "0.1.0"
+dependencies = [
+ "hex",
+ "keywitness-crypto",
+ "proptest",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "keywitness-recovery"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "hex",
+ "keywitness-crypto",
+ "keywitness-identity",
+ "keywitness-protocol",
+ "reqwest",
+ "rustls",
+ "serde_json",
+]
+
+[[package]]
+name = "keywitness-server"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "axum",
+ "clap",
+ "hex",
+ "keywitness-crypto",
+ "keywitness-identity",
+ "keywitness-protocol",
+ "rcgen",
+ "reqwest",
+ "rustls",
+ "serde",
+ "serde_json",
+ "tokio",
+ "tokio-rustls",
+ "tracing",
+ "tracing-subscriber",
+]
+
+[[package]]
+name = "keywitness-tests"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "hex",
+ "keywitness-client",
+ "keywitness-crypto",
+ "keywitness-identity",
+ "keywitness-protocol",
+ "keywitness-server",
+ "keywitness-transparency",
+ "keywitness-verify",
+ "keywitness-witness",
+ "proptest",
+ "rcgen",
+ "rustls",
+ "serde_json",
+]
+
+[[package]]
+name = "keywitness-transparency"
+version = "0.1.0"
+dependencies = [
+ "hex",
+ "keywitness-crypto",
+ "keywitness-identity",
+ "keywitness-protocol",
+ "proptest",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "keywitness-verify"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "hex",
+ "jni 0.21.1",
+ "keywitness-client",
+ "keywitness-protocol",
+ "serde_json",
+]
+
+[[package]]
+name = "keywitness-witness"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "axum",
+ "clap",
+ "hex",
+ "hickory-resolver",
+ "keywitness-crypto",
+ "keywitness-identity",
+ "keywitness-protocol",
+ "keywitness-transparency",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "tracing",
+ "tracing-subscriber",
 ]
 
 [[package]]

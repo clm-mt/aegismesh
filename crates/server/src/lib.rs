@@ -1,11 +1,11 @@
-//! AegisMesh origin server TLS configuration.
+//! KeyWitness origin server TLS configuration.
 //!
 //! The server presents an RFC 7250 raw public key (its current *operational*
-//! key) and staples the AegisMesh evidence bundle into the same TLS 1.3
+//! key) and staples the KeyWitness evidence bundle into the same TLS 1.3
 //! `CertificateEntry`. The active key + bundle can be swapped atomically while
 //! the server runs (automatic rotation).
 
-use aegis_crypto::SigningKey;
+use keywitness_crypto::SigningKey;
 use rustls::pki_types::{CertificateDer, PrivateKeyDer, PrivatePkcs8KeyDer};
 use rustls::server::{ClientHello, ResolvesServerCert};
 use rustls::sign::CertifiedKey;
@@ -15,7 +15,7 @@ pub mod ops;
 pub mod rotation;
 
 /// Build a rustls `CertifiedKey` whose "certificate" is the raw SPKI and whose
-/// stapled status data is the AegisMesh evidence bundle.
+/// stapled status data is the KeyWitness evidence bundle.
 pub fn certified_key(op_key: &SigningKey, bundle: Vec<u8>) -> anyhow::Result<Arc<CertifiedKey>> {
     let pkcs8 = op_key.to_pkcs8_der().map_err(|e| anyhow::anyhow!("{e}"))?;
     let key = rustls::crypto::aws_lc_rs::sign::any_supported_type(&PrivateKeyDer::Pkcs8(PrivatePkcs8KeyDer::from(pkcs8)))?;
@@ -27,11 +27,11 @@ pub fn certified_key(op_key: &SigningKey, bundle: Vec<u8>) -> anyhow::Result<Arc
 
 /// Hot-swappable raw-public-key resolver.
 #[derive(Debug)]
-pub struct AegisResolver {
+pub struct KeyWitnessResolver {
     current: RwLock<Option<Arc<CertifiedKey>>>,
 }
 
-impl AegisResolver {
+impl KeyWitnessResolver {
     pub fn new() -> Arc<Self> {
         Arc::new(Self { current: RwLock::new(None) })
     }
@@ -43,7 +43,7 @@ impl AegisResolver {
     }
 }
 
-impl ResolvesServerCert for AegisResolver {
+impl ResolvesServerCert for KeyWitnessResolver {
     fn resolve(&self, _hello: ClientHello<'_>) -> Option<Arc<CertifiedKey>> {
         self.get()
     }

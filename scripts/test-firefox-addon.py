@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Headless Firefox + the AegisMesh add-on against the live demo.
+"""Headless Firefox + the KeyWitness add-on against the live demo.
 Checks: the real site loads and its tab is marked verified; the deliberate impostor on :4443
 (valid Let's Encrypt certificate, unauthorised key) is replaced by the refusal page."""
 import os, sys, time
@@ -8,7 +8,7 @@ from selenium.webdriver.firefox.options import Options
 from selenium.webdriver.firefox.service import Service
 
 ADDON = os.environ.get('ADDON_DIR') or os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'browser', 'firefox'))
-SITE = os.environ.get("SITE", "aegis-demo.clm.mt")
+SITE = os.environ.get("SITE", "keywitness.clm.mt")
 SHOTS = os.environ.get("SHOTS")
 
 o = Options()
@@ -25,13 +25,13 @@ def toolbar_title():
     with d.context(d.CONTEXT_CHROME):
         return d.execute_script("""
           const {ExtensionParent} = ChromeUtils.importESModule("resource://gre/modules/ExtensionParent.sys.mjs");
-          const ext = ExtensionParent.GlobalManager.getExtension("aegismesh@clm.mt");
+          const ext = ExtensionParent.GlobalManager.getExtension("keywitness@clm.mt");
           const ba = ExtensionParent.apiManager.global.browserActionFor(ext);
           return ba.action.getProperty(gBrowser.selectedTab, "title");""")
 
 
 try:
-    d.install_addon(ADDON, temporary=True)  # noqa: deprecated alias, still supported
+    d.install_addon(ADDON, temporary=os.environ.get("PERMANENT") != "1")  # noqa: deprecated alias, still supported
     time.sleep(2)
     d.get(f"https://{SITE}/")
     time.sleep(4)

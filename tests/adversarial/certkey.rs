@@ -1,14 +1,14 @@
-//! Certificate-key mode (ADR-0010): the site keeps its ordinary X.509 certificate; AegisMesh
+//! Certificate-key mode (ADR-0010): the site keeps its ordinary X.509 certificate; KeyWitness
 //! binds that certificate's key to the identity and browsers check the key, not the CA.
 //! Scenario ids C01..C12 are referenced from TEST_RESULTS.md.
 
-use aegis_client::{verify_certificate, AuthError, Bootstrap, SeenStore};
-use aegis_crypto::{sha256, SigningKey, Suite};
-use aegis_identity::TransitionError;
-use aegis_protocol::x509::{b64_encode, leaf};
-use aegis_protocol::*;
-use aegis_tests::*;
-use aegis_transparency::LogError;
+use keywitness_client::{verify_certificate, AuthError, Bootstrap, SeenStore};
+use keywitness_crypto::{sha256, SigningKey, Suite};
+use keywitness_identity::TransitionError;
+use keywitness_protocol::x509::{b64_encode, leaf};
+use keywitness_protocol::*;
+use keywitness_tests::*;
+use keywitness_transparency::LogError;
 use std::sync::Mutex;
 use std::time::{Duration, UNIX_EPOCH};
 
@@ -50,7 +50,7 @@ fn cert_lab() -> (Lab, Vec<u8>) {
     (lab, der)
 }
 
-fn check(lab: &Lab, der: &[u8], ev: &[u8], now: u64) -> Result<aegis_client::Verified, AuthError> {
+fn check(lab: &Lab, der: &[u8], ev: &[u8], now: u64) -> Result<keywitness_client::Verified, AuthError> {
     verify_certificate(&lab.policy(600), &Mutex::new(SeenStore::open(None)), DOMAIN, der, ev, now, false)
 }
 
@@ -185,7 +185,7 @@ fn c11_wrong_host_refused() {
 #[test]
 fn c12_json_verifier() {
     let (lab, der) = cert_lab();
-    let dir = std::env::temp_dir().join(format!("aegis-c12-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("keywitness-c12-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let trust = dir.join("trust.json");
     let p = lab.policy(600);
@@ -198,27 +198,27 @@ fn c12_json_verifier() {
     std::fs::write(&trust, tc.to_string()).unwrap();
     let req = |c: &[u8]| serde_json::json!({"host": DOMAIN, "cert": b64_encode(c), "evidence": b64_encode(&lab.bundle_bytes()),
         "trust": trust.to_str().unwrap(), "store": "", "now": lab.now});
-    let ok = aegis_verify::verify(&req(&der));
+    let ok = keywitness_verify::verify(&req(&der));
     assert_eq!(ok["ok"], true, "{ok}");
     assert_eq!(ok["key_kind"], "ECDSA-P256");
     let rogue = cert(&rcgen::PKCS_ECDSA_P256_SHA256, lab.now - 60, lab.now + 86400);
-    let bad = aegis_verify::verify(&req(&rogue));
+    let bad = keywitness_verify::verify(&req(&rogue));
     assert_eq!(bad["ok"], false);
     assert!(bad["explain"].as_str().unwrap().contains("hijack"), "{bad}");
-    let junk = aegis_verify::verify_json("{not json");
+    let junk = keywitness_verify::verify_json("{not json");
     assert!(junk.contains("\"ok\":false"));
 }
 
-/// A raw-key server that sends no AegisMesh extension at all (like stock nginx/OpenSSL).
+/// A raw-key server that sends no KeyWitness extension at all (like stock nginx/OpenSSL).
 fn stock_rpk_server(k: &SigningKey) -> std::sync::Arc<rustls::ServerConfig> {
-    let mut ck = (*aegis_server::certified_key(k, vec![0]).unwrap()).clone();
+    let mut ck = (*keywitness_server::certified_key(k, vec![0]).unwrap()).clone();
     ck.ocsp = None;
     server_cfg_ck(std::sync::Arc::new(ck))
 }
 
 /// C13: stock-server raw-key mode (nginx/OpenSSL RFC 7250 via LD_PRELOAD shim, ADR-0012). The
 /// server sends the bare key but cannot staple the proof; the client uses the proof from
-/// /.well-known/aegismesh. The handshake key must still match: an impostor key with the
+/// /.well-known/keywitness. The handshake key must still match: an impostor key with the
 /// genuine proof is refused, and no proof at all is refused.
 #[test]
 fn c13_raw_key_with_out_of_band_proof() {
@@ -262,7 +262,7 @@ fn c14_first_contact_needs_webpki_and_learns_nothing_when_refused() {
     // Later visits: the identity alone decides, even if the CA no longer vouches.
     let v = verify_certificate(&p, &st, DOMAIN, &der, &ev, lab.now, false).unwrap();
     assert_eq!(v.trust_basis, "learned");
-    // And the CA can never override AegisMesh: a CA-valid rogue key is refused.
+    // And the CA can never override KeyWitness: a CA-valid rogue key is refused.
     let rogue = cert(&rcgen::PKCS_ECDSA_P256_SHA256, lab.now - 60, lab.now + 86400);
     assert!(matches!(verify_certificate(&p, &st, DOMAIN, &rogue, &ev, lab.now, true), Err(AuthError::UnauthorisedKey)));
     // Statically pinned domains never need Web PKI.

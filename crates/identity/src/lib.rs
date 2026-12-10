@@ -1,4 +1,4 @@
-//! AegisMesh identity state machine.
+//! KeyWitness identity state machine.
 //!
 //! `apply` is a pure, deterministic function `(record, signed_event) -> record'`.
 //! Every party that validates identity history (witnesses, log, controllers,
@@ -7,10 +7,10 @@
 //!
 //! Wall-clock checks (is the event timestamp close to *now*?) are deliberately
 //! NOT performed here: replaying history must be deterministic. Witnesses add
-//! that check when they first accept an event (see `aegis-witness`).
+//! that check when they first accept an event (see `keywitness-witness`).
 
-use aegis_crypto::{ct_eq, Digest32, PublicKey};
-use aegis_protocol::*;
+use keywitness_crypto::{ct_eq, Digest32, PublicKey};
+use keywitness_protocol::*;
 use std::collections::BTreeSet;
 use thiserror::Error;
 
@@ -505,7 +505,7 @@ pub mod build {
                 threshold,
                 recovery_commitment,
                 policy,
-                nonce: aegis_crypto::random_bytes::<32>().expect("rng"),
+                nonce: keywitness_crypto::random_bytes::<32>().expect("rng"),
                 supersedes,
             },
         })

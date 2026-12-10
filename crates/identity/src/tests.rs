@@ -1,6 +1,6 @@
 use super::build::*;
 use super::*;
-use aegis_crypto::SigningKey;
+use keywitness_crypto::SigningKey;
 
 const T0: u64 = 1_800_000_000;
 const DAY: u64 = 86_400;

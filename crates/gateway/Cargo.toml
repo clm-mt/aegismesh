@@ -1,14 +1,14 @@
 [package]
-name = "aegis-gateway"
-description = "AegisMesh browser gateway: lets any unmodified browser reach AegisMesh sites over verified TLS via *.localhost"
+name = "keywitness-gateway"
+description = "KeyWitness browser gateway: lets any unmodified browser reach KeyWitness sites over verified TLS via *.localhost"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [dependencies]
-aegis-client = { path = "../client" }
-aegis-protocol.workspace = true
-aegis-witness = { path = "../witness" }
+keywitness-client = { path = "../client" }
+keywitness-protocol.workspace = true
+keywitness-witness = { path = "../witness" }
 serde_json.workspace = true
 rustls.workspace = true
 tokio.workspace = true

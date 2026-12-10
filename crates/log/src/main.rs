@@ -1,15 +1,15 @@
-//! AegisMesh transparency log service.
+//! KeyWitness transparency log service.
 //!
 //! The log operator is untrusted for correctness: it sequences submitted events
 //! (after validating them itself), and periodically asks the witnesses to
 //! cosign a checkpoint. Only checkpoints that reach the witness quorum are
 //! *published*; evidence bundles are served only for published checkpoints.
 
-use aegis_crypto::{Digest32, SigningKey};
-use aegis_protocol::api::*;
-use aegis_protocol::hexfmt::*;
-use aegis_protocol::*;
-use aegis_transparency::{sign_checkpoint, verify_dcv, verify_signed_checkpoint, DcvPolicy, LogState, WitnessPolicy};
+use keywitness_crypto::{Digest32, SigningKey};
+use keywitness_protocol::api::*;
+use keywitness_protocol::hexfmt::*;
+use keywitness_protocol::*;
+use keywitness_transparency::{sign_checkpoint, verify_dcv, verify_signed_checkpoint, DcvPolicy, LogState, WitnessPolicy};
 use axum::body::Bytes;
 use axum::extract::{Path, Query, State};
 use axum::http::StatusCode;
@@ -38,7 +38,7 @@ struct Args {
     trust_file: String,
     #[arg(long, env = "INTERVAL_SECS", default_value_t = 5)]
     interval_secs: u64,
-    #[arg(long, env = "STATE_DIR", default_value = "/var/lib/aegis")]
+    #[arg(long, env = "STATE_DIR", default_value = "/var/lib/keywitness")]
     state_dir: String,
     /// Optional genesis event to submit when the log is empty.
     #[arg(long, env = "BOOTSTRAP_FILE")]
@@ -420,7 +420,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/healthz", get(|| async { "ok" }))
         .with_state(app);
     let l = tokio::net::TcpListener::bind(&a.listen).await?;
-    tracing::info!("aegis-log listening on {}", a.listen);
+    tracing::info!("keywitness-log listening on {}", a.listen);
     axum::serve(l, router).await?;
     Ok(())
 }

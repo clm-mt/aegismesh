@@ -1,11 +1,11 @@
-# AegisMesh PUBLIC demo: https://aegis-demo.clm.mt (DNS-only record -> this host, NSG allows 443).
+# KeyWitness PUBLIC demo: https://keywitness.clm.mt (DNS-only record -> this host, NSG allows 443).
 # Only nginx's TLS port is reachable from the Internet. Log, witnesses and controllers
 # are internal; witnesses resolve DNS over a separate egress-only network.
 # Independence of controllers/witnesses is SIMULATED (single host).
-name: aegismesh-public
+name: keywitness-public
 
 x-svc: &svc
-  image: aegismesh-lab:dev
+  image: keywitness-lab:dev
   read_only: true
   tmpfs: [/tmp]
   cap_drop: [ALL]
@@ -19,38 +19,38 @@ x-svc: &svc
 services:
   log:
     <<: *svc
-    command: aegis-log
+    command: keywitness-log
     environment:
-      ORIGIN: clm.mt/aegis/log/0
+      ORIGIN: clm.mt/keywitness/log/0
       KEY_FILE: /secrets/log.key
       TRUST_FILE: /secrets/trust.json
       WITNESS_URLS: http://witness-1:8000,http://witness-2:8000,http://witness-3:8000,http://witness-4:8000
       BOOTSTRAP_FILE: /secrets/genesis.bin
       INTERVAL_SECS: "3"
-    volumes: ["./public-secrets:/secrets:ro", "log-data:/var/lib/aegis"]
+    volumes: ["./public-secrets:/secrets:ro", "log-data:/var/lib/keywitness"]
 
   witness-1: &witness
     <<: *svc
-    command: aegis-witness
+    command: keywitness-witness
     networks: [core, egress]
     environment: { NAME: witness-1, KEY_FILE: /secrets/witness-1.key, DNS_SERVER: "1.1.1.1", TRUST_FILE: /secrets/trust.json }
-    volumes: ["./public-secrets:/secrets:ro", "w1-data:/var/lib/aegis"]
+    volumes: ["./public-secrets:/secrets:ro", "w1-data:/var/lib/keywitness"]
   witness-2:
     <<: *witness
     environment: { NAME: witness-2, KEY_FILE: /secrets/witness-2.key, DNS_SERVER: "8.8.8.8", TRUST_FILE: /secrets/trust.json }
-    volumes: ["./public-secrets:/secrets:ro", "w2-data:/var/lib/aegis"]
+    volumes: ["./public-secrets:/secrets:ro", "w2-data:/var/lib/keywitness"]
   witness-3:
     <<: *witness
     environment: { NAME: witness-3, KEY_FILE: /secrets/witness-3.key, DNS_SERVER: "9.9.9.9", TRUST_FILE: /secrets/trust.json }
-    volumes: ["./public-secrets:/secrets:ro", "w3-data:/var/lib/aegis"]
+    volumes: ["./public-secrets:/secrets:ro", "w3-data:/var/lib/keywitness"]
   witness-4:
     <<: *witness
     environment: { NAME: witness-4, KEY_FILE: /secrets/witness-4.key, DNS_SERVER: "208.67.222.222", TRUST_FILE: /secrets/trust.json }
-    volumes: ["./public-secrets:/secrets:ro", "w4-data:/var/lib/aegis"]
+    volumes: ["./public-secrets:/secrets:ro", "w4-data:/var/lib/keywitness"]
 
   controller-1: &controller
     <<: *svc
-    command: aegis-controller
+    command: keywitness-controller
     environment: { NAME: controller-1, KEY_FILE: /secrets/controller-1.key, LOG_URL: "http://log:8000", TOKEN_FILE: /secrets/controller-token }
     volumes: ["./public-secrets:/secrets:ro"]
   controller-2:
@@ -60,12 +60,12 @@ services:
     <<: *controller
     environment: { NAME: controller-3, KEY_FILE: /secrets/controller-3.key, LOG_URL: "http://log:8000", TOKEN_FILE: /secrets/controller-token }
 
-  # Stock nginx 1.31 (OpenSSL 3.5) + AegisMesh LD_PRELOAD shim (rpk-shim/): ordinary browsers get the
-  # Let's Encrypt certificate; AegisMesh clients get the bare key + in-band proof. ML-KEM hybrid KEX.
+  # Stock nginx 1.31 (OpenSSL 3.5) + KeyWitness LD_PRELOAD shim (rpk-shim/): ordinary browsers get the
+  # Let's Encrypt certificate; KeyWitness clients get the bare key + in-band proof. ML-KEM hybrid KEX.
   # The only Internet-facing service.
   web:
     build: ./rpk-shim
-    image: aegismesh-nginx:dev
+    image: keywitness-nginx:dev
     read_only: true
     tmpfs: [/var/cache/nginx, /var/run, /tmp]
     networks: [edge]
@@ -76,22 +76,22 @@ services:
       - ./public-secrets/tls:/etc/tls:ro
       - ./public-site:/usr/share/nginx/html:ro
       - ./public-legacy/downloads:/srv/downloads:ro
-      - proof:/srv/aegis:ro
+      - proof:/srv/keywitness:ro
       - acme:/var/lib/acme        # nginx ACME module state (account, issued certs)
 
   # certbot-style (but nginx renews by itself): binds the certificate's key to the identity and keeps the proof fresh.
   agent:
     <<: *svc
-    command: aegis-agent
+    command: keywitness-agent
     environment:
-      DOMAIN: aegis-demo.clm.mt
+      DOMAIN: keywitness.clm.mt
       LOG_URL: http://log:8000
       CONTROLLER_URLS: http://controller-1:8000,http://controller-2:8000,http://controller-3:8000
       TOKEN_FILE: /secrets/controller-token
-      CERT: /srv/acme             # newest aegis-demo.clm.mt*.crt written by nginx's ACME module
-      WEBROOT: /srv/aegis
+      CERT: /srv/acme             # newest keywitness.clm.mt*.crt written by nginx's ACME module
+      WEBROOT: /srv/keywitness
       INTERVAL: "30"
-    volumes: ["./public-secrets:/secrets:ro", "proof:/srv/aegis", "acme:/srv/acme:ro"]
+    volumes: ["./public-secrets:/secrets:ro", "proof:/srv/keywitness", "acme:/srv/acme:ro"]
 
 networks:
   core:

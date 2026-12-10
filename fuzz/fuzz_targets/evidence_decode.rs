@@ -1,7 +1,7 @@
 #![no_main]
 //! Evidence bundle decoder: no panics, and canonical (decode → encode is the identity).
-use aegis_protocol::codec::{Decode, Encode};
-use aegis_protocol::EvidenceBundle;
+use keywitness_protocol::codec::{Decode, Encode};
+use keywitness_protocol::EvidenceBundle;
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {

@@ -1,8 +1,8 @@
-// AegisMesh for Firefox. For hosts with an AegisMesh identity (built-in list, learned, or announced by
-// the "AegisMesh" response header), the server's certificate key must be one the identity authorises.
+// KeyWitness for Firefox. For hosts with an KeyWitness identity (built-in list, learned, or announced by
+// the "KeyWitness" response header (legacy "KeyWitness" too)), the server's certificate key must be one the identity authorises.
 // Every other site is untouched.
 "use strict";
-const PRELOAD = ["aegis-demo.clm.mt"];
+const PRELOAD = ["keywitness.clm.mt"];  // built-in KeyWitness sites
 const PROOF_TTL = 20000, VERDICT_TTL = 20000;
 let verify, trustJson, state = "";
 const proofs = new Map();    // host -> {at, b64}
@@ -11,11 +11,11 @@ const tabState = new Map();  // tabId -> {host, v}
 
 const ready = (async () => {
   const [wasm, trust, saved] = await Promise.all([
-    fetch(browser.runtime.getURL("aegis_verify.wasm")).then(r => r.arrayBuffer()),
+    fetch(browser.runtime.getURL("keywitness_verify.wasm")).then(r => r.arrayBuffer()),
     fetch(browser.runtime.getURL("trust.json")).then(r => r.text()),
     browser.storage.local.get("state"),
   ]);
-  verify = await loadAegisVerifier(wasm);
+  verify = await loadKeyWitnessVerifier(wasm);
   trustJson = trust;
   state = saved.state || "";
 })();
@@ -23,7 +23,7 @@ const ready = (async () => {
 function learnedHosts() {
   try { return Object.keys(JSON.parse(state).pins || {}); } catch { return []; }
 }
-const isAegisHost = h => PRELOAD.includes(h) || learnedHosts().includes(h);
+const isKeyWitnessHost = h => PRELOAD.includes(h) || learnedHosts().includes(h);
 
 function b64(bytes) {
   let s = ""; const u = new Uint8Array(bytes);
@@ -35,7 +35,8 @@ async function proof(host) {
   const c = proofs.get(host);
   if (c && Date.now() - c.at < PROOF_TTL) return c.b64;
   // The proof is self-authenticating (witness signatures), so how it is fetched does not matter.
-  const r = await fetch(`https://${host}/.well-known/aegismesh`, { cache: "no-store", credentials: "omit" });
+  let r = await fetch(`https://${host}/.well-known/keywitness`, { cache: "no-store", credentials: "omit" });
+  if (r.status === 404) r = await fetch(`https://${host}/.well-known/keywitness`, { cache: "no-store", credentials: "omit" });  // legacy path
   const buf = r.ok ? await r.arrayBuffer() : new ArrayBuffer(0);
   const b = b64(buf.byteLength <= 262144 ? buf : new ArrayBuffer(0));
   proofs.set(host, { at: Date.now(), b64: b });
@@ -71,18 +72,18 @@ function show(tabId, host, v) {
 function paint(tabId, host, v) {
   const icon = v ? (v.ok ? "verified" : "refused") : "idle";
   browser.browserAction.setIcon({ tabId, path: `icons/${icon}.svg` });
-  browser.browserAction.setTitle({ tabId, title: !v ? "AegisMesh: not an AegisMesh site"
-    : v.ok ? `AegisMesh: ${host} verified (${v.witnesses} witnesses)` : `AegisMesh: ${host} refused` });
+  browser.browserAction.setTitle({ tabId, title: !v ? "KeyWitness: not a KeyWitness site"
+    : v.ok ? `KeyWitness: ${host} verified (${v.witnesses} witnesses)` : `KeyWitness: ${host} refused` });
 }
 
 browser.webRequest.onHeadersReceived.addListener(async (d) => {
   if (d.originUrl && d.originUrl.startsWith(browser.runtime.getURL(""))) return {};  // our own proof fetches
   const url = new URL(d.url);
-  if (url.protocol !== "https:" || url.pathname === "/.well-known/aegismesh") return {};
+  if (url.protocol !== "https:" || ["/.well-known/keywitness", "/.well-known/keywitness"].includes(url.pathname)) return {};
   await ready;
   const host = url.hostname.toLowerCase();
-  const announced = (d.responseHeaders || []).some(h => h.name.toLowerCase() === "aegismesh");
-  if (!isAegisHost(host) && !announced) {
+  const announced = (d.responseHeaders || []).some(h => ["keywitness", "keywitness"].includes(h.name.toLowerCase()));
+  if (!isKeyWitnessHost(host) && !announced) {
     if (d.type === "main_frame") show(d.tabId, host, null);
     return {};
   }
@@ -91,8 +92,8 @@ browser.webRequest.onHeadersReceived.addListener(async (d) => {
     const sec = await browser.webRequest.getSecurityInfo(d.requestId, { certificateChain: false, rawDER: true });
     v = await check(host, sec);
   } catch (e) {
-    // Fail closed: an AegisMesh host is never shown unverified.
-    v = { ok: false, error: "InternalError", explain: "The AegisMesh check could not run: " + e };
+    // Fail closed: a KeyWitness host is never shown unverified.
+    v = { ok: false, error: "InternalError", explain: "The KeyWitness check could not run: " + e };
   }
   if (d.type === "main_frame") show(d.tabId, host, v);
   if (v.ok) return {};

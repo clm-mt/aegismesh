@@ -1,8 +1,8 @@
-# AegisMesh: Prior-Art Survey for Non-CA Server Authentication in Browsers
+# KeyWitness: Prior-Art Survey for Non-CA Server Authentication in Browsers
 
 | | |
 |---|---|
-| Project | AegisMesh (CLM Labs, experimental) |
+| Project | KeyWitness (CLM Labs, experimental) |
 | Document | Prior-art survey and analysis |
 | Status | Research draft v0.1 |
 | Date | 2026-12-09 |
@@ -14,8 +14,8 @@
 
 ## 0. Executive summary
 
-1. **Every building block of the AegisMesh concept already exists somewhere.** These are self-certifying identifiers with pre-rotation (KERI [85]), witness-cosigned append-only logs (C2SP tlog-witness/cosignature [58][59], CoSi [90]), a signing key that authorises the TLS key and is presented in the handshake (TACK [74], libp2p TLS [116], Delegated Credentials [3]), raw-public-key TLS (RFC 7250 [14]), transparency for domain-key bindings (CT [32], AKI/ARPKI [67][68], Sovereign Keys [70]), and hybrid PQ signatures (RFC 10073 [99]). Any novelty lies in combining them for browser server authentication, and in the specific failure-handling and governance choices.
-2. **The industry has already chosen a PQ Web PKI path: Merkle Tree Certificates (MTC).** The IETF PLANTS WG adopted MTCs (draft-ietf-plants-merkle-tree-certs-09, 2026-12-02 [40]). Chrome and Cloudflare served MTCs to 50% of Chrome Beta 146 users; landmark MTCs were about 9% faster at the median [44][45]. Chrome plans a Quantum-resistant Root Store that accepts only MTCs, with Phase 3 targeted for Q3 2027 [43]. Chromium HEAD already contains MTC verification code with a mirroring-cosigner policy [50][51]. AegisMesh competes with this or must build on it.
+1. **Every building block of the KeyWitness concept already exists somewhere.** These are self-certifying identifiers with pre-rotation (KERI [85]), witness-cosigned append-only logs (C2SP tlog-witness/cosignature [58][59], CoSi [90]), a signing key that authorises the TLS key and is presented in the handshake (TACK [74], libp2p TLS [116], Delegated Credentials [3]), raw-public-key TLS (RFC 7250 [14]), transparency for domain-key bindings (CT [32], AKI/ARPKI [67][68], Sovereign Keys [70]), and hybrid PQ signatures (RFC 10073 [99]). Any novelty lies in combining them for browser server authentication, and in the specific failure-handling and governance choices.
+2. **The industry has already chosen a PQ Web PKI path: Merkle Tree Certificates (MTC).** The IETF PLANTS WG adopted MTCs (draft-ietf-plants-merkle-tree-certs-09, 2026-12-02 [40]). Chrome and Cloudflare served MTCs to 50% of Chrome Beta 146 users; landmark MTCs were about 9% faster at the median [44][45]. Chrome plans a Quantum-resistant Root Store that accepts only MTCs, with Phase 3 targeted for Q3 2027 [43]. Chromium HEAD already contains MTC verification code with a mirroring-cosigner policy [50][51]. KeyWitness competes with this or must build on it.
 3. **RFC 7250 raw public keys are well supported in server and client libraries but absent from every browser.** rustls added RPK in **0.23.16** [15]. OpenSSL added it in **3.2** [22]. GnuTLS added it in **3.6.6** [25]. BoringSSL HEAD exposes `SSL_CREDENTIAL_new_raw_public_key` [24]. NSS has no `server_certificate_type` extension [26]. Chromium's client socket only consumes X.509 chains [49]. We found no browser that accepts RFC 7250 server keys.
 4. **ML-DSA in TLS is close to done.** draft-ietf-tls-mldsa-06 is in the RFC Editor queue with codepoints 0x0904/0x0905/0x0906 [98]. rustls 0.23.44 enabled ML-DSA by default in its aws-lc-rs provider, and rustls 0.23.48 prefers X25519MLKEM768 by default [21]. Composite ML-DSA for X.509 is RFC 10073 (Nov 2026) [99]. TLS codepoints for composite signatures (e.g. `mldsa65_ed25519_sha512`) are still TBD in draft-ietf-tls-composite-mldsa-00 [100].
 5. **Browser objections are predictable and documented.** Past proposals ran into extra DNS or network lookups that middleboxes break [31], fail-open designs that an attacker can downgrade [31], footguns that let a site brick itself (HPKP, removed in Chrome 72 [76][77]), and missing CT-style accountability [31]. A design that adds no round trip, staples everything, fails closed only on opt-in, and logs every identity event addresses most of these. It still faces the governance question of who runs the witnesses and who decides which ones browsers trust.
@@ -26,7 +26,7 @@
 
 Today a browser authenticates `example.com` as follows. The server sends an X.509 chain in the TLS 1.3 `Certificate` message and proves possession with `CertificateVerify` [1]. The browser builds a path to a root in its root store, checks name, validity, revocation, and CT SCTs [34], and accepts. Its trust rests on roughly any one of the CAs in the root store, each of which can issue for any name. CT turns this into "any CA can issue, but everyone can see it" [32].
 
-AegisMesh is exploring a different model. A domain has a **persistent self-certifying identity**, with keys under 2-of-3 controller multisig and pre-rotation. Identity events are recorded in a **witness-cosigned transparency log** (3-of-4). Short-lived **operational TLS raw public keys** are authorised by the identity and **stapled** into the handshake. Identity signatures are **hybrid Ed25519 + ML-DSA**. The survey below asks what already exists for each of these parts.
+KeyWitness is exploring a different model. A domain has a **persistent self-certifying identity**, with keys under 2-of-3 controller multisig and pre-rotation. Identity events are recorded in a **witness-cosigned transparency log** (3-of-4). Short-lived **operational TLS raw public keys** are authorised by the identity and **stapled** into the handshake. Identity signatures are **hybrid Ed25519 + ML-DSA**. The survey below asks what already exists for each of these parts.
 
 ---
 
@@ -42,7 +42,7 @@ AegisMesh is exploring a different model. A domain has a **persistent self-certi
 
 **Adoption.** TLS 1.3 is universal in browsers. DCs are deployed by some CDNs but remain X.509-anchored.
 
-**Reuse / avoid.** *Analysis:* Reuse `CertificateVerify` unchanged and carry AegisMesh evidence as a CertificateEntry extension. The DC structure is the closest standardised analogue to "identity authorises operational key", and its 7-day cap and `dc_cert_verify_algorithm` binding [3] are good precedents to copy. Exported authenticators add a post-handshake step and should be avoided for first-paint authentication.
+**Reuse / avoid.** *Analysis:* Reuse `CertificateVerify` unchanged and carry KeyWitness evidence as a CertificateEntry extension. The DC structure is the closest standardised analogue to "identity authorises operational key", and its 7-day cap and `dc_cert_verify_algorithm` binding [3] are good precedents to copy. Exported authenticators add a post-handshake step and should be avoided for first-paint authentication.
 
 ### 2.2 X.509 Web PKI, CA/B Forum, ACME, short-lived certificates, CA compromises
 
@@ -74,17 +74,17 @@ AegisMesh is exploring a different model. A domain has a **persistent self-certi
 | **GnuTLS** | Since **3.6.6** [25]. | `gnutls_certificate_set_rawpk_key_mem/file`, `gnutls_pcert_import_rawpk_raw` [25]. |
 | **NSS** | **None found.** `sslt.h` enumerates no `client_certificate_type` (19) or `server_certificate_type` (20) extension [26]. | n/a |
 
-**rustls details that matter for AegisMesh** (from reading the 0.23.48 source, *Analysis*, not tested):
+**rustls details that matter for KeyWitness** (from reading the 0.23.48 source, *Analysis*, not tested):
 - When `requires_raw_public_keys()` is true, the client advertises `server_certificate_type = [RawPublicKey]` **only**, so one rustls ClientHello cannot offer "RPK, else X.509". Falling back requires a second connection or a fork.
 - The server negotiation matrix in `server/hs.rs` aborts with `HandshakeFailure` if an RPK-only resolver meets a client that did not offer RPK.
-- `CertifiedKey` has an opaque `ocsp: Option<Vec<u8>>` [20]. The server sends it as a CertificateEntry `status_request` extension, also for RPK. The client always requests OCSP and passes the bytes to `verify_server_cert(.., ocsp_response, ..)`. This is a fork-free prototype channel for a stapled AegisMesh proof. It abuses OCSP semantics, so it is acceptable only for experiments, and a standard would need its own extension codepoint.
+- `CertifiedKey` has an opaque `ocsp: Option<Vec<u8>>` [20]. The server sends it as a CertificateEntry `status_request` extension, also for RPK. The client always requests OCSP and passes the bytes to `verify_server_cert(.., ocsp_response, ..)`. This is a fork-free prototype channel for a stapled KeyWitness proof. It abuses OCSP semantics, so it is acceptable only for experiments, and a standard would need its own extension codepoint.
 - rustls has no public API for arbitrary CertificateEntry or EncryptedExtensions extensions.
 
 **Other RPK users.** pkarr builds rustls server configs with `AlwaysResolvesServerRawPublicKeys` for self-certifying keys [118]. libp2p uses a different trick: a self-signed X.509 certificate carrying an extension (OID 1.3.6.1.4.1.53594.1.1) in which the long-term host key signs `"libp2p-tls-handshake:" ‖ certificate-SPKI` [116]. Structurally this is "persistent identity authorises an ephemeral TLS key, stapled in the handshake".
 
 **Browser support.** We found **no** browser that accepts RFC 7250 server keys. Chromium's `SSLClientSocketImpl::VerifyCert` builds an `X509Certificate` from `SSL_get0_peer_certificates` and treats parse failure as `ERR_SSL_SERVER_CERT_BAD_FORMAT` [49]. NSS lacks the extensions [26]. Apple's public APIs are SecTrust-based (X.509) [113][114], and we found no RPK API (**unverified** for private Network.framework internals). The closest browser feature is WebTransport `serverCertificateHashes`, which accepts a hash-pinned **X.509** certificate with total validity of at most two weeks [117]. It shows browsers will accept a non-CA authentication path when an application opts in explicitly.
 
-**Reuse / avoid.** *Analysis:* RPK is the right wire format for the operational key: it is small and carries no misleading X.509 semantics. Because of the all-or-nothing negotiation in rustls, the client must decide before the ClientHello whether a site is AegisMesh-enabled, for example from HSTS-like preload, a DNS HTTPS/SVCB parameter, or a cached identity.
+**Reuse / avoid.** *Analysis:* RPK is the right wire format for the operational key: it is small and carries no misleading X.509 semantics. Because of the all-or-nothing negotiation in rustls, the client must decide before the ClientHello whether a site is KeyWitness-enabled, for example from HSTS-like preload, a DNS HTTPS/SVCB parameter, or a cached identity.
 
 ### 2.4 DANE / DNSSEC (RFC 6698, RFC 7671, RFC 9102)
 
@@ -138,7 +138,7 @@ PLANTS also has a deployment use-cases draft and a landmark-distribution draft [
 
 **Trust assumptions.** The CA is still the authority, and the relying party trusts a configured set of cosigners. Transparency is inherent because there is no certificate without a log entry. Landmark freshness depends on a browser update channel.
 
-**Reuse / avoid.** *Analysis:* MTC is the most important prior art and the incumbent future. It already provides "issuance requires public logging + external cosigners + small PQ-friendly proofs + negotiation via TAI". **Reuse:** the C2SP cosignature and subtree formats, TAI-based negotiation (an AegisMesh identity log could be a trust anchor ID), and the standalone/landmark duality. **Differentiate on:** MTC binds a key to a name **per issuance by a CA**. AegisMesh binds a name to a **persistent identity controlled by the domain**, with CA-independent rotation and recovery.
+**Reuse / avoid.** *Analysis:* MTC is the most important prior art and the incumbent future. It already provides "issuance requires public logging + external cosigners + small PQ-friendly proofs + negotiation via TAI". **Reuse:** the C2SP cosignature and subtree formats, TAI-based negotiation (an KeyWitness identity log could be a trust anchor ID), and the standalone/landmark duality. **Differentiate on:** MTC binds a key to a name **per issuance by a CA**. KeyWitness binds a name to a **persistent identity controlled by the domain**, with CA-independent rotation and recovery.
 
 ### 2.7 Key Transparency (CONIKS, Google KT, WhatsApp, Apple, IETF KEYTRANS)
 
@@ -153,7 +153,7 @@ PLANTS also has a deployment use-cases draft and a landmark-distribution draft [
 
 **Trust assumptions.** The directory operator is untrusted for integrity, but the system depends on auditors or witnesses and on owners monitoring.
 
-**Reuse / avoid.** *Analysis:* KT's main idea is that owners monitor their own entries and every client checks consistency, which matches AegisMesh. KEYTRANS's privacy-preserving lookups (VRF labels) matter less for public domain names, which are not secret. Its **monitoring** model and "contact-key-verification" UX lessons are relevant.
+**Reuse / avoid.** *Analysis:* KT's main idea is that owners monitor their own entries and every client checks consistency, which matches KeyWitness. KEYTRANS's privacy-preserving lookups (VRF labels) matter less for public domain names, which are not secret. Its **monitoring** model and "contact-key-verification" UX lessons are relevant.
 
 ### 2.8 Transparency logs and witnesses (C2SP, Armored Witness, Rekor, Go sumdb, gossip)
 
@@ -166,7 +166,7 @@ PLANTS also has a deployment use-cases draft and a landmark-distribution draft [
 - The Go checksum database (sum.golang.org) is an earlier deployed example of a transparent log with client-side proof checking [64].
 - Split-view defences were studied as gossip protocols (draft-ietf-trans-gossip [66]; Chuat et al. 2015 [65]). Client gossip was never deployed in browsers (**unverified** as a universal statement). Witness cosigning is the approach the ecosystem converged on instead.
 
-**Reuse / avoid.** *Analysis:* AegisMesh should **not** invent a log or witness protocol. Use C2SP `tlog-tiles` for the identity-event log and `tlog-witness`/`tlog-cosignature` for the 3-of-4 quorum, with ML-DSA-44 cosignatures, which already matches our PQ goal. The open question is **governance**: whose four witnesses, and who decides. That is the same question Chrome answers for MTC with "Chrome-recognised mirroring cosigners".
+**Reuse / avoid.** *Analysis:* KeyWitness should **not** invent a log or witness protocol. Use C2SP `tlog-tiles` for the identity-event log and `tlog-witness`/`tlog-cosignature` for the 3-of-4 quorum, with ML-DSA-44 cosignatures, which already matches our PQ goal. The open question is **governance**: whose four witnesses, and who decides. That is the same question Chrome answers for MTC with "Chrome-recognised mirroring cosigners".
 
 ### 2.9 Research alternatives: AKI, ARPKI, PoliCert, Sovereign Keys, Perspectives, Convergence, TACK, HPKP, HSTS preload, Expect-CT
 
@@ -174,22 +174,22 @@ PLANTS also has a deployment use-cases draft and a landmark-distribution draft [
 |---|---|---|---|---|
 | **AKI** (Kim et al., WWW 2013) [67] | Domain-defined policy (which CAs, threshold) and logged certificates. Integrity log maintainers are checked by validators. | Domain's own policy plus multiple CAs, logs, and validators. | Research only. | Domain-chosen policy and recovery via policy are good. Many new roles make it complex. |
 | **ARPKI** (Basin et al., CCS 2014) [68] | Each certificate operation involves n ≥ 3 trusted entities (CAs and integrity log servers). Core security property **verified in Tamarin**. | Compromising n−1 trusted signing and verifying entities is insufficient to impersonate (per paper). | Research only. | Use formal methods from day one, and keep quorum properties small and checkable. |
-| **PoliCert** (Szalachowski et al., CCS 2014) [69] | Separate "subject certificate policies" are logged, distinct from certificates. | Logs plus CAs. | Research only. | A domain-controlled policy object, distinct from keys, maps to an AegisMesh "identity policy". |
-| **Sovereign Keys** (EFF, 2011) [70][71] | Domains register a long-lived key in an append-only, semi-centralised timeline (proof via CA certificate or DNSSEC). Mirrors serve clients. Compromised servers are ignored if suspicious entries appear [71]. | Timeline servers and mirrors, with CA or DNSSEC for registration. | Remained a "draft"/"experimental" proposal [71]. | **Very close in spirit** to AegisMesh: a persistent domain key in an append-only log, bootstrapped from existing validation. It died from lack of browser buy-in and an unclear key-loss story (**unverified** reason). |
+| **PoliCert** (Szalachowski et al., CCS 2014) [69] | Separate "subject certificate policies" are logged, distinct from certificates. | Logs plus CAs. | Research only. | A domain-controlled policy object, distinct from keys, maps to an KeyWitness "identity policy". |
+| **Sovereign Keys** (EFF, 2011) [70][71] | Domains register a long-lived key in an append-only, semi-centralised timeline (proof via CA certificate or DNSSEC). Mirrors serve clients. Compromised servers are ignored if suspicious entries appear [71]. | Timeline servers and mirrors, with CA or DNSSEC for registration. | Remained a "draft"/"experimental" proposal [71]. | **Very close in spirit** to KeyWitness: a persistent domain key in an append-only log, bootstrapped from existing validation. It died from lack of browser buy-in and an unclear key-loss story (**unverified** reason). |
 | **Perspectives** (Wendlandt et al., USENIX ATC 2008) [72] | Network notaries observe a server's key over time from many vantage points. | Notaries and path diversity. | Firefox add-on only. | Multi-vantage observation helps TOFU. Privacy cost and latency of lookups. |
 | **Convergence** (Marlinspike, 2011) [73] | User-selected notaries ("trust agility"). | User-chosen notaries. | Abandoned. | Users cannot manage trust. Defaults decide. |
 | **TACK** (draft-perrin-tls-tack, expired 2013) [74] | Server pins to a **self-chosen signing key** that signs the TLS key. Clients require that signature on later visits. | TOFU plus the site's TACK key. | Never shipped. | **Directly analogous** to "identity key authorises the TLS key". It failed for lack of a first-visit answer and of browser interest (**unverified** reason). |
 | **HPKP** (RFC 7469) [75] | Header pins SPKI hashes for a max-age. | TOFU. | Chrome deprecated it in 67 and removed it in 72 for "very low adoption" and risk of "denial of service and hostile pinning" [76][77]. | **Footgun warning:** never let a single mistake or a one-time attacker brick a domain for long. |
-| **HSTS / preload** (RFC 6797) [78][79] | Force HTTPS. The preload list ships in browsers. | Browser vendor curates the list. | Highly successful. | A preload list is a deployable, low-risk opt-in channel for "this domain requires AegisMesh". |
+| **HSTS / preload** (RFC 6797) [78][79] | Force HTTPS. The preload list ships in browsers. | Browser vendor curates the list. | Highly successful. | A preload list is a deployable, low-risk opt-in channel for "this domain requires KeyWitness". |
 | **Expect-CT** (RFC 9163) [80] | Opt-in CT enforcement header. | n/a | Deprecated in Chrome 107 once CT became mandatory [81]. | Opt-in headers are temporary scaffolding. The end state is browser-default policy. |
 
 ### 2.10 TOFU, SSH host keys, SSHFP
 
-SSH authenticates servers with host keys that clients store on first contact (trust on first use) [82]. SSHFP publishes host-key fingerprints in DNS, which is meaningful only with DNSSEC [83]. *Analysis:* SSH shows that raw keys plus continuity work well for expert users. The first-contact problem and the "host key changed" UX are unsolved for the general web. AegisMesh's identity log converts **key change** from a scary event into an expected, logged, pre-committed **rotation**. Pre-rotation thus targets TOFU's weakest point.
+SSH authenticates servers with host keys that clients store on first contact (trust on first use) [82]. SSHFP publishes host-key fingerprints in DNS, which is meaningful only with DNSSEC [83]. *Analysis:* SSH shows that raw keys plus continuity work well for expert users. The first-contact problem and the "host key changed" UX are unsolved for the general web. KeyWitness's identity log converts **key change** from a scary event into an expected, logged, pre-committed **rotation**. Pre-rotation thus targets TOFU's weakest point.
 
 ### 2.11 SPKI/SDSI (RFC 2693)
 
-SPKI (1999, Experimental) proposed that "the key is the principal": authorisation certificates bind permissions to keys, local names are scoped to keys, and no global naming authority is required [84]. *Analysis:* This is the philosophical ancestor of self-certifying identifiers. Its lesson for browsers is negative: without a global namespace binding, users cannot type an identifier. AegisMesh must still bind to DNS names (§3.4).
+SPKI (1999, Experimental) proposed that "the key is the principal": authorisation certificates bind permissions to keys, local names are scoped to keys, and no global naming authority is required [84]. *Analysis:* This is the philosophical ancestor of self-certifying identifiers. Its lesson for browsers is negative: without a global namespace binding, users cannot type an identifier. KeyWitness must still bind to DNS names (§3.4).
 
 ### 2.12 KERI: Key Event Receipt Infrastructure
 
@@ -201,7 +201,7 @@ SPKI (1999, Experimental) proposed that "the key is the principal": authorisatio
 - **Delegation** (`dip`/`drt`) supports hierarchical identifiers [85].
 - **did:webs** (ToIP, spec status v0.9.x) publishes KERI AIDs over web hosting, explicitly so that trust is "not rooted in DNS, webmasters, X509, and certificate authorities" [88].
 
-**What it solves.** Persistent, CA-free identity with recoverable key compromise (pre-rotation), multisig control, witness-based accountability, and duplicity detection. **These are most of AegisMesh's identity layer.**
+**What it solves.** Persistent, CA-free identity with recoverable key compromise (pre-rotation), multisig control, witness-based accountability, and duplicity detection. **These are most of KeyWitness's identity layer.**
 
 **Trust assumptions.** Controller key hygiene, and the honesty of a threshold of the **controller-chosen** witnesses. Validators choose their own watchers. There is no global log and no global consistency, only per-identifier KELs.
 
@@ -222,7 +222,7 @@ SPKI (1999, Experimental) proposed that "the key is the principal": authorisatio
 
 ### 2.14 Forward-secure / key-evolving signatures
 
-Bellare–Miner (CRYPTO 1999) defined forward-secure signatures: the key evolves each period, and compromise at period i does not allow forging for periods before i [92]. *Analysis:* The value for AegisMesh is limited. Our identity keys sign rarely, and the transparency log already timestamps events, which provides "no back-dating" against honest witnesses. Short-lived operational keys deliver forward-security-like containment more simply. Key-evolving schemes also lack PQ standardisation and TLS integration. **Not recommended** beyond a note in the threat model.
+Bellare–Miner (CRYPTO 1999) defined forward-secure signatures: the key evolves each period, and compromise at period i does not allow forging for periods before i [92]. *Analysis:* The value for KeyWitness is limited. Our identity keys sign rarely, and the transparency log already timestamps events, which provides "no back-dating" against honest witnesses. Short-lived operational keys deliver forward-security-like containment more simply. Key-evolving schemes also lack PQ standardisation and TLS integration. **Not recommended** beyond a note in the threat model.
 
 ### 2.15 Post-quantum signatures and TLS
 
@@ -238,7 +238,7 @@ Bellare–Miner (CRYPTO 1999) defined forward-secure signatures: the key evolves
   - BoringSSL defines `SSL_SIGN_ML_DSA_44/65/87` [24].
 - **Size problem:** a classical chain (leaf + intermediate + SCTs) is a few kB. Moving each signature and key to ML-DSA-44 adds about 2.4 kB per signature and 1.3 kB per key, which is why Chrome favours MTCs over PQ X.509 [43][44].
 
-*Analysis for AegisMesh:*
+*Analysis for KeyWitness:*
 - **Identity signatures** can be hybrid Ed25519+ML-DSA-65 because they are verified rarely and can be cached.
 - The **operational TLS key** should be a single algorithm per handshake: Ed25519 today, ML-DSA-44 when browsers support it. A hybrid there needs the TBD composite codepoint.
 - The **stapled proof** must be small. A per-handshake bundle of identity event + operational-key authorisation + 3 witness cosignatures in hybrid form could exceed 10 kB if done naively (2 controllers × (64 + 3,309) + 3 × 2,420 for ML-DSA-44 cosignatures ≈ 14 kB; *rough estimate*). That would face the same objection MTC was designed to answer. Landmark-style caching or predistribution of identity heads is therefore important.
@@ -349,17 +349,17 @@ The X.509 type is threaded through many layers, including page info UI, HSTS/pin
 | Fail-open vs fail-closed | DANE fail-open [31], HPKP fail-closed bricking [77] | Fail closed **only** for domains on a preload/policy list, with a defined escape hatch (registrar-anchored ownership change with a public waiting period). |
 | Footguns / hostile pinning | HPKP [76] | Identity establishment requires validation equal to or stronger than ACME and is logged. Recovery path via pre-rotated keys. Bounded pin durations. |
 | Governance | Root programs [109], MTC cosigner policy [44] | Use existing root-program style governance. Reuse CT/MTC operators as witnesses. |
-| Ecosystem fragmentation | Chrome is committing to MTC [43] | Present AegisMesh as an **MTC profile/extension** or a TAI-negotiated trust anchor, not a competing PKI. |
+| Ecosystem fragmentation | Chrome is committing to MTC [43] | Present KeyWitness as an **MTC profile/extension** or a TAI-negotiated trust anchor, not a competing PKI. |
 | Code complexity in the network stack | DNSSEC stapling removed partly as unsandboxed parsing code [31] | Minimal parsers. Reuse C2SP formats and BoringSSL primitives. Verify out of process as Chromium already does. |
 | UI and enterprise | X.509 assumptions throughout UI and policy (§2.18) | Provide an X.509-compatible facade for UI or dual-present during transition. |
 
 ### 3.7 Can it be deployed incrementally?
 
 *Analysis:* Yes, if it follows the CT/MTC pattern.
-1. **Shadow mode.** Servers present X.509 as today and staple AegisMesh evidence in an extension. Browsers and extensions log mismatches, so there is no user-facing effect.
+1. **Shadow mode.** Servers present X.509 as today and staple KeyWitness evidence in an extension. Browsers and extensions log mismatches, so there is no user-facing effect.
 2. **Dual credentials.** Servers keep an X.509 fallback. Clients that signal support via a TAI trust-anchor ID [46] or a new cert-type receive an RPK with stapled identity proof. This is the same pattern as Chrome's MTC Phase 1 [43]. rustls servers can pick the config per ClientHello via `ClientHello::server_cert_types()` [19]. rustls *clients* cannot offer RPK-or-X.509 in one ClientHello without modification (§2.3).
 3. **Opt-in enforcement.** Preload-listed domains fail closed, like HSTS preload [79].
-4. **Non-browser first.** Service meshes, IoT, and native apps using rustls/OpenSSL can run AegisMesh end-to-end today, since every needed library primitive exists [15][22].
+4. **Non-browser first.** Service meshes, IoT, and native apps using rustls/OpenSSL can run KeyWitness end-to-end today, since every needed library primitive exists [15][22].
 
 ### 3.8 Can existing TLS mechanisms be reused instead of a new transport?
 
@@ -377,7 +377,7 @@ The X.509 type is threaded through many layers, including page info UI, HSTS/pin
 
 *This section is our analysis.* For each element of the proposed design we list the closest prior art and what (if anything) differs.
 
-| Design element | Closest prior art | Already present? | Difference in AegisMesh |
+| Design element | Closest prior art | Already present? | Difference in KeyWitness |
 |---|---|---|---|
 | Self-certifying persistent domain identity | KERI AIDs [85], did:webs [88], SPKI [84], Sovereign Keys [70] | **Yes** (KERI, SK) | Bound to a DNS name for browser server auth. KERI/did:webs do this only for DID resolution, not TLS. |
 | Pre-rotation | KERI next-key digest commitments [85] | **Yes, fully** | None in mechanism. Copy KERI semantics. |
@@ -404,7 +404,7 @@ Claims of a new cryptographic primitive or a new transparency mechanism would no
 
 ---
 
-## 5. Recommendations for AegisMesh
+## 5. Recommendations for KeyWitness
 
 1. **Position as complementary to MTC.** Make the identity log a TAI-identifiable trust anchor and reuse C2SP cosignature formats (ML-DSA-44 for witnesses [58]).
 2. **Adopt KERI event semantics** (inception, rotation, abandonment, next-key digests, weighted thresholds, first-seen duplicity) and document an explicit mapping. Do not adopt CESR or controller-chosen witnesses for the browser path.

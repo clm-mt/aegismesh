@@ -1,20 +1,20 @@
 [package]
-name = "aegis-log"
-description = "AegisMesh transparency log service (sequencer + witness cosignature collection)"
+name = "keywitness-log"
+description = "KeyWitness transparency log service (sequencer + witness cosignature collection)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [[bin]]
-name = "aegis-log"
+name = "keywitness-log"
 path = "src/main.rs"
 
 [dependencies]
 rustls.workspace = true
-aegis-crypto.workspace = true
-aegis-protocol.workspace = true
-aegis-identity.workspace = true
-aegis-transparency.workspace = true
+keywitness-crypto.workspace = true
+keywitness-protocol.workspace = true
+keywitness-identity.workspace = true
+keywitness-transparency.workspace = true
 tokio.workspace = true
 axum.workspace = true
 reqwest.workspace = true

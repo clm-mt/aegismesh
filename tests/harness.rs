@@ -1,15 +1,15 @@
-//! In-process AegisMesh laboratory used by the integration and adversarial suites.
+//! In-process KeyWitness laboratory used by the integration and adversarial suites.
 //!
 //! Everything cryptographic is real (AWS-LC signatures, RFC 9162 proofs, real
 //! TLS 1.3 handshakes over loopback TCP). What is simulated is *independence*:
 //! all controllers and witnesses are keys held by one process.
 
-use aegis_client::{client_config, ClientPolicy, FixedClock, LastVerified, SeenStore, Verified};
-use aegis_crypto::{Digest32, SigningKey, Suite};
-use aegis_identity::{build, IdentityRecord};
-use aegis_protocol::*;
-use aegis_transparency::{sign_checkpoint, DcvPolicy, LogState, WitnessPolicy};
-use aegis_witness::{txt_value, StaticTxt, Witness, WitnessError};
+use keywitness_client::{client_config, ClientPolicy, FixedClock, LastVerified, SeenStore, Verified};
+use keywitness_crypto::{Digest32, SigningKey, Suite};
+use keywitness_identity::{build, IdentityRecord};
+use keywitness_protocol::*;
+use keywitness_transparency::{sign_checkpoint, DcvPolicy, LogState, WitnessPolicy};
+use keywitness_witness::{txt_value, StaticTxt, Witness, WitnessError};
 use rustls::sign::CertifiedKey;
 use std::collections::BTreeMap;
 use std::io::{Read, Write};
@@ -18,8 +18,8 @@ use std::sync::atomic::AtomicU64;
 use std::sync::{Arc, Mutex};
 
 pub const T0: u64 = 1_900_000_000;
-pub const DOMAIN: &str = "shop.aegis.test";
-pub const ORIGIN: &str = "lab.aegis.test/log/0";
+pub const DOMAIN: &str = "shop.keywitness.test";
+pub const ORIGIN: &str = "lab.keywitness.test/log/0";
 
 pub struct Lab {
     pub now: u64,
@@ -35,7 +35,7 @@ pub struct Lab {
     pub log: LogState,
     pub id: Digest32,
     pub sc: Option<SignedCheckpoint>,
-    /// Fake DNS shared by all witnesses (`_aegismesh.<domain>` TXT records).
+    /// Fake DNS shared by all witnesses (`_keywitness.<domain>` TXT records).
     pub dns: StaticTxt,
 }
 
@@ -60,7 +60,7 @@ pub fn recovery_policy(k: &[SigningKey], delay: u64) -> RecoveryPolicy {
         keys: k.iter().map(|k| k.public_key().clone()).collect(),
         threshold: 2,
         delay_secs: delay,
-        salt: aegis_crypto::random_bytes::<32>().unwrap(),
+        salt: keywitness_crypto::random_bytes::<32>().unwrap(),
     }
 }
 
@@ -137,7 +137,7 @@ impl Lab {
         se
     }
 
-    pub fn submit(&mut self, body: EventBody, signers: &[&SigningKey]) -> Result<u64, aegis_transparency::LogError> {
+    pub fn submit(&mut self, body: EventBody, signers: &[&SigningKey]) -> Result<u64, keywitness_transparency::LogError> {
         let se = self.event(body, signers);
         self.log.append(se)
     }
@@ -159,7 +159,7 @@ impl Lab {
     }
 
     pub fn revoke(&mut self, k: &SigningKey) {
-        let body = EventBody::RevokeKey { spki_hash: aegis_crypto::sha256(&k.spki_der().unwrap()), reason: 1 };
+        let body = EventBody::RevokeKey { spki_hash: keywitness_crypto::sha256(&k.spki_der().unwrap()), reason: 1 };
         let s: Vec<&SigningKey> = self.ctrl.iter().take(2).collect();
         let se = self.event(body, &s);
         self.log.append(se).unwrap();
@@ -218,7 +218,7 @@ impl Lab {
             max_checkpoint_age: max_age,
             max_clock_skew: 60,
             pins,
-            bootstrap: aegis_client::Bootstrap::PinnedOnly,
+            bootstrap: keywitness_client::Bootstrap::PinnedOnly,
             accept_transfers: true,
             first_contact_requires_webpki: false,
         }
@@ -247,7 +247,7 @@ impl TestClient {
         self.clock.0.store(t, std::sync::atomic::Ordering::SeqCst);
     }
     pub fn config(&self) -> (rustls::ClientConfig, LastVerified) {
-        aegis_client::client_config_with_evidence(
+        keywitness_client::client_config_with_evidence(
             self.policy.clone(),
             self.store.clone(),
             Some(self.clock.clone()),
@@ -278,7 +278,7 @@ pub fn connect(server_cfg: Arc<rustls::ServerConfig>, client: &TestClient, sni: 
         let mut buf = [0u8; 1024];
         match tls.read(&mut buf) {
             Ok(_) => {
-                let body = "hello from an AegisMesh-authenticated origin\n";
+                let body = "hello from an KeyWitness-authenticated origin\n";
                 let _ = write!(tls, "HTTP/1.1 200 OK\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{}", body.len(), body);
                 tls.conn.send_close_notify();
                 let _ = tls.flush();
@@ -301,7 +301,7 @@ pub fn connect(server_cfg: Arc<rustls::ServerConfig>, client: &TestClient, sni: 
         }
         let text = String::from_utf8_lossy(&out).to_string();
         let body = text.split("\r\n\r\n").nth(1).unwrap_or_default().to_string();
-        let verified = last.lock().unwrap().clone().ok_or("no AegisMesh verification recorded")?;
+        let verified = last.lock().unwrap().clone().ok_or("no KeyWitness verification recorded")?;
         Ok(Outcome {
             body,
             verified,
@@ -317,13 +317,13 @@ pub fn connect(server_cfg: Arc<rustls::ServerConfig>, client: &TestClient, sni: 
 
 /// Server config presenting `op_key` with `bundle` stapled.
 pub fn server_cfg(op_key: &SigningKey, bundle: Vec<u8>) -> Arc<rustls::ServerConfig> {
-    let resolver = aegis_server::AegisResolver::new();
-    resolver.set(aegis_server::certified_key(op_key, bundle).unwrap());
-    Arc::new(aegis_server::server_config(resolver).unwrap())
+    let resolver = keywitness_server::KeyWitnessResolver::new();
+    resolver.set(keywitness_server::certified_key(op_key, bundle).unwrap());
+    Arc::new(keywitness_server::server_config(resolver).unwrap())
 }
 
 pub fn server_cfg_ck(ck: Arc<CertifiedKey>) -> Arc<rustls::ServerConfig> {
-    let resolver = aegis_server::AegisResolver::new();
+    let resolver = keywitness_server::KeyWitnessResolver::new();
     resolver.set(ck);
-    Arc::new(aegis_server::server_config(resolver).unwrap())
+    Arc::new(keywitness_server::server_config(resolver).unwrap())
 }

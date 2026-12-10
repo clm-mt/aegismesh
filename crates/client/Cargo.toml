@@ -1,14 +1,14 @@
 [package]
-name = "aegis-client"
-description = "AegisMesh client: evidence verification policy and a rustls RFC 7250 server verifier"
+name = "keywitness-client"
+description = "KeyWitness client: evidence verification policy and a rustls RFC 7250 server verifier"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [dependencies]
-aegis-crypto.workspace = true
-aegis-protocol.workspace = true
-aegis-transparency.workspace = true
+keywitness-crypto.workspace = true
+keywitness-protocol.workspace = true
+keywitness-transparency.workspace = true
 rustls.workspace = true
 serde.workspace = true
 serde_json.workspace = true

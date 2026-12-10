@@ -7,11 +7,11 @@
 //!
 //! Usage: sim [identities=60] [years=20]
 
-use aegis_client::{verify_evidence, Bootstrap, ClientPolicy, SeenStore};
-use aegis_crypto::{Digest32, SigningKey, Suite};
-use aegis_identity::{build, IdentityRecord, TRANSFER_DELAY_SECS};
-use aegis_protocol::*;
-use aegis_transparency::{cosign, sign_checkpoint, LogState, WitnessPolicy};
+use keywitness_client::{verify_evidence, Bootstrap, ClientPolicy, SeenStore};
+use keywitness_crypto::{Digest32, SigningKey, Suite};
+use keywitness_identity::{build, IdentityRecord, TRANSFER_DELAY_SECS};
+use keywitness_protocol::*;
+use keywitness_transparency::{cosign, sign_checkpoint, LogState, WitnessPolicy};
 use std::collections::BTreeMap;
 use std::sync::Mutex;
 use std::time::Instant;
@@ -19,7 +19,7 @@ use std::time::Instant;
 const WEEK: u64 = 7 * 86400;
 const YEAR_WEEKS: u64 = 52;
 const T0: u64 = 1_900_000_000;
-const ORIGIN: &str = "sim.aegis.test/log/0";
+const ORIGIN: &str = "sim.keywitness.test/log/0";
 
 struct Owner {
     domain: String,
@@ -69,7 +69,7 @@ fn main() {
     let mut log = LogState::new(ORIGIN);
     let mut owners: Vec<Owner> = (0..n)
         .map(|i| {
-            let domain = format!("site{i}.sim.aegis.test");
+            let domain = format!("site{i}.sim.keywitness.test");
             let ctrl = ks(Suite::Ed25519, 3);
             let g = genesis(&domain, &ctrl, T0, None);
             let id = g.event.hash();
@@ -78,7 +78,7 @@ fn main() {
         })
         .collect();
 
-    println!("# AegisMesh long-term simulation\n");
+    println!("# KeyWitness long-term simulation\n");
     println!("{n} identities, {years} years, weekly op-key rotation (authorize + revoke), yearly controller");
     println!("rotation, controllers migrate Ed25519 -> hybrid Ed25519+ML-DSA-65 at year {}, 2%/year domain", years / 2);
     println!("transfers (30-day delay). Weekly checkpoint, 4 Ed25519 witnesses. All signatures real.\n");
@@ -148,7 +148,7 @@ fn main() {
             push(ev(&rec, t, EventBody::AuthorizeKey { key }, &[&o.ctrl[0], &o.ctrl[1]]), &mut log);
             if let Some(old) = o.op.replace(k) {
                 let rec = log.records[&o.id].clone();
-                let h = aegis_crypto::sha256(&old.spki_der().unwrap());
+                let h = keywitness_crypto::sha256(&old.spki_der().unwrap());
                 // The old key may already have expired and been pruned.
                 if rec.state.op_keys.iter().any(|x| x.spki_hash == h) {
                     push(ev(&rec, t, EventBody::RevokeKey { spki_hash: h, reason: 0 }, &[&o.ctrl[0], &o.ctrl[1]]), &mut log);
@@ -218,7 +218,7 @@ fn main() {
     let mut i = 0u64;
     for target in [1_000u64, 10_000, 100_000] {
         while i < target {
-            let mut g = build::genesis_event(&format!("d{i}.scale.aegis.test"), vec![ctrl[0].public_key().clone()], 1, [0; 32], IdentityPolicy::default(), T0);
+            let mut g = build::genesis_event(&format!("d{i}.scale.keywitness.test"), vec![ctrl[0].public_key().clone()], 1, [0; 32], IdentityPolicy::default(), T0);
             g.approve(&ctrl[0]).unwrap();
             big.append(g).unwrap();
             i += 1;

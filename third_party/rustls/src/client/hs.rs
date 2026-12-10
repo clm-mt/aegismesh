@@ -231,7 +231,7 @@ fn emit_client_hello_for_retry(
         ),
         extended_master_secret_request: Some(()),
         certificate_status_request: Some(CertificateStatusRequest::build_ocsp()),
-        aegismesh_evidence_request: config
+        keywitness_evidence_request: config
             .verifier
             .requires_raw_public_keys()
             .then_some(()),

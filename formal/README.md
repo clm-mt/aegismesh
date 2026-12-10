@@ -5,8 +5,8 @@
 | `tla/WitnessQuorum.tla` + `f1.cfg` | TLC 1.8.0 | NoSplitView, n=4 q=3 f=1 | **holds** (exhaustive, 108 states) |
 | `tla/…` + `f2.cfg` | TLC | NoSplitView, n=4 q=3 f=2 | **violated** (expected: beyond assumption) |
 | `tla/…` + `n7f2.cfg` | TLC | NoSplitView, n=7 q=5 f=2 | **holds** (3,888 states) |
-| `proverif/aegis_auth.pv` | ProVerif 2.05 | Q1 accepted key ⇒ honestly authorised; Q2 injective agreement client↔server run | **both true** (attacker: network + 1 controller key + 1 witness key) |
-| `proverif/aegis_auth_broken.pv` | ProVerif 2.05 | same, with 2 controller keys leaked | **both false** (sanity check: the model can find attacks) |
+| `proverif/keywitness_auth.pv` | ProVerif 2.05 | Q1 accepted key ⇒ honestly authorised; Q2 injective agreement client↔server run | **both true** (attacker: network + 1 controller key + 1 witness key) |
+| `proverif/keywitness_auth_broken.pv` | ProVerif 2.05 | same, with 2 controller keys leaked | **both false** (sanity check: the model can find attacks) |
 
 ## Assumptions and abstractions (be precise about what is NOT proven)
 - Symbolic (Dolev–Yao) model: perfect signatures; no computational bounds; hybrid suites not distinguished.
@@ -25,6 +25,6 @@ results vacuous. Fixed by a total (`otherwise … = false`) definition.
 Reproduce:
 ```bash
 java -cp ~/.local/share/tla/tla2tools.jar tlc2.TLC -config formal/tla/f1.cfg -deadlock formal/tla/WitnessQuorum.tla
-proverif formal/proverif/aegis_auth.pv
+proverif formal/proverif/keywitness_auth.pv
 ```
 (ProVerif 2.05 CLI built from the opam source tarball without the GTK GUI.)

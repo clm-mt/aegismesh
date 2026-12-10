@@ -1,31 +1,31 @@
-//! aegis-agent: AegisMesh for an existing web server, the way certbot does certificates.
+//! keywitness-agent: KeyWitness for an existing web server, the way certbot does certificates.
 //!
 //! Keep nginx / Caddy / Apache and your certificate (Let's Encrypt, any CA, or one this
 //! agent self-signs). The agent:
-//!  1. binds the certificate's key to your AegisMesh identity (controller quorum + witnesses),
+//!  1. binds the certificate's key to your KeyWitness identity (controller quorum + witnesses),
 //!     re-binding automatically whenever the certificate is renewed, and retiring old keys;
-//!  2. keeps a fresh, witness-cosigned proof at `<webroot>/.well-known/aegismesh`, which the
+//!  2. keeps a fresh, witness-cosigned proof at `<webroot>/.well-known/keywitness`, which the
 //!     web server serves as a static file.
 //!
-//! Ordinary browsers keep using the CA certificate. AegisMesh browsers check that the key in
+//! Ordinary browsers keep using the CA certificate. KeyWitness browsers check that the key in
 //! the TLS handshake is the one the witnesses confirmed for the domain, and ignore the CA. No
 //! proxy in front of the site, no port, no change to the TLS stack.
 //!
-//!   aegis-agent run      # loop (default): sync the key, refresh the proof every INTERVAL
-//!   aegis-agent once     # one sync, e.g. as a certbot --deploy-hook
-//!   aegis-agent policy --allow ecdsa-p256,ed25519 --max-key-days 90   # one-time policy change
+//!   keywitness-agent run      # loop (default): sync the key, refresh the proof every INTERVAL
+//!   keywitness-agent once     # one sync, e.g. as a certbot --deploy-hook
+//!   keywitness-agent policy --allow ecdsa-p256,ed25519 --max-key-days 90   # one-time policy change
 
-use aegis_crypto::sha256;
-use aegis_protocol::hexfmt::d32_from_hex;
-use aegis_protocol::x509;
-use aegis_protocol::*;
-use aegis_server::ops::{now, LogOps};
+use keywitness_crypto::sha256;
+use keywitness_protocol::hexfmt::d32_from_hex;
+use keywitness_protocol::x509;
+use keywitness_protocol::*;
+use keywitness_server::ops::{now, LogOps};
 use clap::{Parser, Subcommand};
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 #[derive(Parser)]
-#[command(about = "Bind your web server's certificate key to its AegisMesh identity and publish fresh proof")]
+#[command(about = "Bind your web server's certificate key to its KeyWitness identity and publish fresh proof")]
 struct Args {
     #[arg(long, env = "DOMAIN")]
     domain: String,
@@ -44,11 +44,11 @@ struct Args {
     /// With --self-signed: where the private key is written.
     #[arg(long, env = "KEY")]
     key: Option<PathBuf>,
-    /// No CA at all: generate and renew a P-256 self-signed certificate (AegisMesh-only sites,
-    /// internal services, devices). Ordinary browsers will warn; AegisMesh browsers verify it.
+    /// No CA at all: generate and renew a P-256 self-signed certificate (KeyWitness-only sites,
+    /// internal services, devices). Ordinary browsers will warn; KeyWitness browsers verify it.
     #[arg(long, env = "SELF_SIGNED", default_value_t = false)]
     self_signed: bool,
-    /// Web root; the proof goes to <webroot>/.well-known/aegismesh
+    /// Web root; the proof goes to <webroot>/.well-known/keywitness
     #[arg(long, env = "WEBROOT")]
     webroot: PathBuf,
     /// Seconds between proof refreshes (keep well under the browsers' max checkpoint age).
@@ -161,7 +161,7 @@ impl Agent {
         let pol = &b.state.policy;
         anyhow::ensure!(
             pol.allowed_op_suites.contains(&kind.code()),
-            "identity policy does not allow {} keys; run: aegis-agent policy --allow {}",
+            "identity policy does not allow {} keys; run: keywitness-agent policy --allow {}",
             kind.name(),
             kind.name().to_lowercase()
         );
@@ -205,7 +205,7 @@ impl Agent {
                 }
             }
         }
-        atomic_write(&self.a.webroot.join(".well-known/aegismesh"), &bytes)?;
+        atomic_write(&self.a.webroot.join(".well-known/keywitness"), &bytes)?;
         // Human-readable summary (transparency for visitors and operators; not used to verify).
         let e = EvidenceBundle::decode_exact(&bytes)?;
         let cp = &e.checkpoint.checkpoint;
@@ -227,7 +227,8 @@ impl Agent {
             "proof_bytes": bytes.len(),
             "generated_at": now(),
         });
-        atomic_write(&self.a.webroot.join(".well-known/aegismesh.json"), serde_json::to_string_pretty(&summary)?.as_bytes())?;
+        let json = serde_json::to_string_pretty(&summary)?;
+        atomic_write(&self.a.webroot.join(".well-known/keywitness.json"), json.as_bytes())?;
         Ok(())
     }
 

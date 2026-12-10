@@ -1,5 +1,5 @@
 [package]
-name = "aegis-fuzz"
+name = "keywitness-fuzz"
 version = "0.0.0"
 publish = false
 edition = "2021"
@@ -9,9 +9,9 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
-aegis-protocol = { path = "../crates/protocol" }
-aegis-client = { path = "../crates/client" }
-aegis-verify = { path = "../crates/verify" }
+keywitness-protocol = { path = "../crates/protocol" }
+keywitness-client = { path = "../crates/client" }
+keywitness-verify = { path = "../crates/verify" }
 serde_json = "1"
 
 [workspace]

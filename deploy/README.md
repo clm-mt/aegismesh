@@ -1,20 +1,20 @@
-# Adding AegisMesh to an existing site
+# Adding KeyWitness to an existing site
 
 Works the way certbot does. Keep your web server and certificate.
 
 1. **Identity** (once): create it with your controllers and add the printed DNS record
-   `_aegismesh.<domain> TXT "aegismesh1 id=<hex>"`.
+   `_keywitness.<domain> TXT "keywitness1 id=<hex>"`.
 2. **Allow your certificate's key type** (once, needs controller approval):
-   `aegis-agent policy --allow ed25519,ml-dsa-65,ecdsa-p256 --max-key-days 90`
-3. **Agent**: install `aegis-agent`, fill `/etc/aegis-agent.env`, install `aegis-agent.service`.
+   `keywitness-agent policy --allow ed25519,ml-dsa-65,ecdsa-p256 --max-key-days 90`
+3. **Agent**: install `keywitness-agent`, fill `/etc/keywitness-agent.env`, install `keywitness-agent.service`.
    It binds your certificate's key, binds the new key on renewal, retires old keys, and refreshes
    the proof every 30 s. For no CA at all, add `SELF_SIGNED=true`, `KEY=...` and
    `RELOAD_CMD="nginx -s reload"`.
-4. **nginx**: include `nginx-aegismesh.conf` in the TLS server block.
+4. **nginx**: include `nginx-keywitness.conf` in the TLS server block.
 5. **Optional, native raw-key mode (stage 3)**: build the shim with
-   `gcc -O2 -shared -fPIC -o /usr/lib/aegis_shim.so lab/rpk-shim/rpk_shim.c -lssl` against the
+   `gcc -O2 -shared -fPIC -o /usr/lib/keywitness_shim.so lab/rpk-shim/rpk_shim.c -lssl` against the
    OpenSSL your nginx uses (≥ 3.2; ≥ 3.5 for ML-KEM), then run nginx with
-   `Environment=LD_PRELOAD=/usr/lib/aegis_shim.so` and `AEGIS_PROOF=/var/lib/aegis-agent/.well-known/aegismesh`
+   `Environment=LD_PRELOAD=/usr/lib/keywitness_shim.so` and `KEYWITNESS_PROOF=/var/lib/keywitness-agent/.well-known/keywitness`
    (systemd drop-in). Raw-key clients then get the bare key and the proof inside the handshake;
    everyone else still gets your certificate. Container form: `lab/rpk-shim/Dockerfile`.
 
@@ -46,8 +46,8 @@ server {
     ssl_certificate     $acme_certificate;
     ssl_certificate_key $acme_certificate_key;
     ssl_certificate_cache max=4;
-    location = /.well-known/aegismesh { root /var/lib/aegis-agent; }
+    location = /.well-known/keywitness { root /var/lib/keywitness-agent; }
 }
 ```
 
-Agent: `CERT=/var/lib/nginx/acme`. Live at aegis-demo.clm.mt since 2026-12-10 (lab/public-web/conf).
+Agent: `CERT=/var/lib/nginx/acme`. Live at keywitness.clm.mt since 2026-12-10 (lab/public-web/conf).

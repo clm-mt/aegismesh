@@ -1,13 +1,13 @@
 //! Domain-validated bootstrap and domain transfer (ADR-0009, R-BOOT-1/2).
 //! Scenario ids B01..B10 are referenced from TEST_RESULTS.md.
 
-use aegis_client::{verify_evidence, AuthError, Bootstrap, ClientPolicy, SeenStore};
-use aegis_crypto::{Digest32, SigningKey, Suite};
-use aegis_identity::{build, TransitionError, TRANSFER_DELAY_SECS};
-use aegis_protocol::*;
-use aegis_tests::*;
-use aegis_transparency::LogError;
-use aegis_witness::{txt_value, StaticTxt, WitnessError};
+use keywitness_client::{verify_evidence, AuthError, Bootstrap, ClientPolicy, SeenStore};
+use keywitness_crypto::{Digest32, SigningKey, Suite};
+use keywitness_identity::{build, TransitionError, TRANSFER_DELAY_SECS};
+use keywitness_protocol::*;
+use keywitness_tests::*;
+use keywitness_transparency::LogError;
+use keywitness_witness::{txt_value, StaticTxt, WitnessError};
 use std::sync::Arc;
 use std::sync::Mutex;
 
@@ -116,7 +116,7 @@ fn b03_genesis_without_dns_proof_is_not_witnessed() {
     let (mut lab, _) = serving_lab();
     let ctrl = keys(Suite::Ed25519, 3);
     let mut g = build::genesis_event(
-        "nodns.aegis.test",
+        "nodns.keywitness.test",
         ctrl.iter().map(|k| k.public_key().clone()).collect(),
         2,
         [1; 32],
@@ -240,7 +240,7 @@ fn b09_previous_owner_cannot_roll_a_learned_client_back() {
 #[test]
 fn b10_learned_pins_persist() {
     let (lab, k) = serving_lab();
-    let path = std::env::temp_dir().join(format!("aegis-b10-{}.json", std::process::id()));
+    let path = std::env::temp_dir().join(format!("keywitness-b10-{}.json", std::process::id()));
     let _ = std::fs::remove_file(&path);
     let p = dv_policy(&lab);
     {
@@ -266,8 +266,8 @@ fn b11_split_view_dns_does_not_stall_the_log() {
     // One witness sees different DNS (split horizon / its resolver is attacked).
     let (mut lab, _) = serving_lab();
     lab.wit[3].validator = Arc::new(StaticTxt::default());
-    let mut g = new_genesis(&lab, "split.aegis.test");
-    lab.dns.set("split.aegis.test", vec![txt_value(&g.event.hash())]);
+    let mut g = new_genesis(&lab, "split.keywitness.test");
+    lab.dns.set("split.keywitness.test", vec![txt_value(&g.event.hash())]);
     let refusals = lab.attest(&mut g);
     assert_eq!(refusals.len(), 1);
     assert_eq!(g.dcv.len(), 3);
@@ -280,8 +280,8 @@ fn b11_split_view_dns_does_not_stall_the_log() {
 #[test]
 fn b12_attestations_cannot_be_forged_replayed_or_short() {
     let (mut lab, _) = serving_lab();
-    let mut a = new_genesis(&lab, "a.aegis.test");
-    lab.dns.set("a.aegis.test", vec![txt_value(&a.event.hash())]);
+    let mut a = new_genesis(&lab, "a.keywitness.test");
+    lab.dns.set("a.keywitness.test", vec![txt_value(&a.event.hash())]);
     assert!(lab.attest(&mut a).is_empty());
     // (1) Below quorum: only 2 of 4 attestations.
     let mut short = a.clone();
@@ -291,15 +291,15 @@ fn b12_attestations_cannot_be_forged_replayed_or_short() {
     assert!(errs.len() == 4 && errs.iter().all(|(_, e)| matches!(e, WitnessError::DomainValidation(_))));
     // (2) Replay: a's attestations moved onto a genesis for another identity/domain.
     let (mut lab, _) = serving_lab();
-    let mut b = new_genesis(&lab, "b.aegis.test");
+    let mut b = new_genesis(&lab, "b.keywitness.test");
     b.dcv = a.dcv.clone();
     lab.log.append(b).unwrap();
     let (_, errs) = lab.try_checkpoint(&[0, 1, 2, 3]);
     assert!(errs.len() == 4 && errs.iter().all(|(_, e)| matches!(e, WitnessError::DomainValidation(_))));
     // (3) A tampered attestation from a known witness poisons the entry (strictness).
     let (mut lab, _) = serving_lab();
-    let mut c = new_genesis(&lab, "c.aegis.test");
-    lab.dns.set("c.aegis.test", vec![txt_value(&c.event.hash())]);
+    let mut c = new_genesis(&lab, "c.keywitness.test");
+    lab.dns.set("c.keywitness.test", vec![txt_value(&c.event.hash())]);
     assert!(lab.attest(&mut c).is_empty());
     c.dcv[0].timestamp += 1;
     lab.log.append(c).unwrap();

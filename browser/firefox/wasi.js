@@ -1,7 +1,7 @@
-// Minimal WASI preview1 imports for the AegisMesh verifier (no files, no network):
+// Minimal WASI preview1 imports for the KeyWitness verifier (no files, no network):
 // randomness, clocks, and stderr; everything else reports "not supported".
 "use strict";
-function aegisWasi(getMemory) {
+function keywitnessWasi(getMemory) {
   const ENOSYS = 52, EBADF = 8;
   const view = () => new DataView(getMemory().buffer);
   return {
@@ -15,7 +15,7 @@ function aegisWasi(getMemory) {
         const p = view().getUint32(iovs + i * 8, true), l = view().getUint32(iovs + i * 8 + 4, true);
         text += new TextDecoder().decode(new Uint8Array(getMemory().buffer, p, l)); total += l;
       }
-      if (fd === 1 || fd === 2) console.debug("[aegis-verify]", text);
+      if (fd === 1 || fd === 2) console.debug("[keywitness-verify]", text);
       view().setUint32(written, total, true); return 0;
     },
     fd_prestat_get() { return EBADF; },
@@ -23,27 +23,27 @@ function aegisWasi(getMemory) {
     fd_close() { return EBADF; }, fd_fdstat_get() { return EBADF; }, fd_filestat_get() { return EBADF; },
     fd_read() { return EBADF; }, fd_seek() { return EBADF; },
     path_open() { return ENOSYS; }, path_rename() { return ENOSYS; },
-    proc_exit(code) { throw new Error("aegis-verify exited " + code); },
+    proc_exit(code) { throw new Error("keywitness-verify exited " + code); },
   };
 }
 
 /** Load the verifier once; returns verify(requestObject) -> answerObject. */
-async function loadAegisVerifier(bytes) {
+async function loadKeyWitnessVerifier(bytes) {
   let memory;
-  const { instance } = await WebAssembly.instantiate(bytes, { wasi_snapshot_preview1: aegisWasi(() => memory) });
+  const { instance } = await WebAssembly.instantiate(bytes, { wasi_snapshot_preview1: keywitnessWasi(() => memory) });
   memory = instance.exports.memory;
   instance.exports._initialize();
   const x = instance.exports;
   return (req) => {
     const input = new TextEncoder().encode(JSON.stringify(req));
-    const ip = x.aegis_alloc(input.length);
+    const ip = x.keywitness_alloc(input.length);
     new Uint8Array(memory.buffer, ip, input.length).set(input);
-    const op = x.aegis_verify(ip, input.length);
-    x.aegis_free(ip, input.length);
+    const op = x.keywitness_verify(ip, input.length);
+    x.keywitness_free(ip, input.length);
     const len = new DataView(memory.buffer).getUint32(op, true);
     const out = new TextDecoder().decode(new Uint8Array(memory.buffer, op + 4, len).slice());
-    x.aegis_free(op, len + 4);
+    x.keywitness_free(op, len + 4);
     return JSON.parse(out);
   };
 }
-if (typeof module !== "undefined") module.exports = { loadAegisVerifier };
+if (typeof module !== "undefined") module.exports = { loadKeyWitnessVerifier };

@@ -1,14 +1,45 @@
 {
   "manifest_version": 2,
-  "name": "AegisMesh",
-  "version": "0.1.0",
-  "description": "Research add-on (CLM Labs): for sites with an AegisMesh identity, accepts only the keys that identity authorises, whoever signed the certificate.",
-  "homepage_url": "https://aegis-demo.clm.mt",
-  "browser_specific_settings": { "gecko": { "id": "aegismesh@clm.mt", "strict_min_version": "128.0" } },
-  "permissions": ["webRequest", "webRequestBlocking", "storage", "<all_urls>"],
-  "background": { "scripts": ["wasi.js", "background.js"] },
-  "browser_action": { "default_area": "navbar", "default_icon": "icons/idle.svg", "default_title": "AegisMesh: not an AegisMesh site", "default_popup": "popup.html" },
-  "web_accessible_resources": ["refused.html", "refused.js"],
-  "icons": { "48": "icons/verified.svg" },
-  "content_security_policy": "script-src 'self' 'wasm-unsafe-eval'; object-src 'none'"
+  "name": "KeyWitness",
+  "version": "0.3.0",
+  "description": "Decentralised web authentication (research, CLM Labs): for sites with a KeyWitness identity, Firefox accepts only the keys that identity authorises, even if a certificate authority vouches for another.",
+  "homepage_url": "https://keywitness.clm.mt",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "keywitness@clm.mt",
+      "strict_min_version": "128.0",
+      "data_collection_permissions": {
+        "required": [
+          "none"
+        ]
+      }
+    }
+  },
+  "permissions": [
+    "webRequest",
+    "webRequestBlocking",
+    "storage",
+    "<all_urls>"
+  ],
+  "background": {
+    "scripts": [
+      "wasi.js",
+      "background.js"
+    ]
+  },
+  "browser_action": {
+    "default_area": "navbar",
+    "default_icon": "icons/idle.svg",
+    "default_title": "KeyWitness: not a KeyWitness site",
+    "default_popup": "popup.html"
+  },
+  "web_accessible_resources": [
+    "refused.html",
+    "refused.js"
+  ],
+  "icons": {
+    "48": "icons/verified.svg"
+  },
+  "content_security_policy": "script-src 'self' 'wasm-unsafe-eval'; object-src 'none'",
+  "author": "Marco Grima"
 }

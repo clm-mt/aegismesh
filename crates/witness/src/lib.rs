@@ -12,11 +12,11 @@
 //! two quorums intersect in 2q - n = 2 witnesses, so a split view requires at
 //! least two witnesses to misbehave (f = 1 tolerated).
 
-use aegis_crypto::{Digest32, PublicKey, SigningKey};
+use keywitness_crypto::{Digest32, PublicKey, SigningKey};
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
-use aegis_protocol::*;
-use aegis_transparency::{cosign, sign_domain_attestation, verify_dcv, DcvPolicy, LogError, LogState};
+use keywitness_protocol::*;
+use keywitness_transparency::{cosign, sign_domain_attestation, verify_dcv, DcvPolicy, LogError, LogState};
 use thiserror::Error;
 
 #[derive(Debug, Error, Clone, PartialEq, Eq)]
@@ -47,14 +47,19 @@ pub enum WitnessError {
 /// transfer completes (BindFinalize). Each witness runs its own validator from its own
 /// network vantage point; a checkpoint needs a quorum, so a quorum of witnesses must agree.
 ///
-/// Expected DNS record: `_aegismesh.<domain> TXT "aegismesh1 id=<identity_id hex>"`.
+/// Expected DNS record: `_keywitness.<domain> TXT "keywitness1 id=<identity_id hex>"`.
 pub trait DomainValidator: Send + Sync {
     fn check(&self, domain: &DnsName, identity_id: &Digest32) -> Result<(), String>;
 }
 
 /// The TXT value a domain publishes to authorise an identity.
 pub fn txt_value(identity_id: &Digest32) -> String {
-    format!("aegismesh1 id={}", hex::encode(identity_id))
+    format!("keywitness1 id={}", hex::encode(identity_id))
+}
+
+fn txt_matches(values: &[String], id: &Digest32) -> bool {
+    let want = txt_value(id);
+    values.iter().any(|v| v == &want)
 }
 
 /// Explicitly insecure: no domain validation (unit tests of unrelated logic only).
@@ -73,7 +78,7 @@ impl StaticTxt {
         self.0.lock().unwrap().insert(domain.to_string(), values);
     }
 }
-/// Real DNS validation: `_aegismesh.<domain>` TXT must contain `txt_value(id)`.
+/// Real DNS validation: `_keywitness.<domain>` TXT must contain `txt_value(id)`.
 ///
 /// Each witness should resolve from its own network vantage point; agreement of a
 /// witness quorum is what gives multi-perspective validation (cf. CA/B Forum MPIC).
@@ -102,9 +107,13 @@ impl DnsTxt {
         Ok(Self { resolver })
     }
 
+    /// TXT values at `_keywitness.<domain>`.
     pub async fn lookup(&self, domain: &str) -> Result<Vec<String>, String> {
-        let name = format!("_aegismesh.{domain}.");
-        let l = self.resolver.txt_lookup(name.as_str()).await.map_err(|e| format!("{name}: {e}"))?;
+        self.lookup_name(&format!("_keywitness.{domain}.")).await
+    }
+
+    async fn lookup_name(&self, name: &str) -> Result<Vec<String>, String> {
+        let l = self.resolver.txt_lookup(name).await.map_err(|e| format!("{name}: {e}"))?;
         Ok(l.answers()
             .iter()
             .filter_map(|r| match &r.data {
@@ -122,10 +131,10 @@ impl DomainValidator for DnsTxt {
         let want = txt_value(id);
         // Must be called off the async workers (e.g. from spawn_blocking) inside a tokio runtime.
         let got = tokio::runtime::Handle::current().block_on(self.lookup(domain.as_str()))?;
-        if got.iter().any(|v| v == &want) {
+        if txt_matches(&got, id) {
             Ok(())
         } else {
-            Err(format!("_aegismesh.{} TXT {:?} does not contain {want:?}", domain.as_str(), got))
+            Err(format!("_keywitness.{} TXT {:?} does not contain {want:?}", domain.as_str(), got))
         }
     }
 }
@@ -134,8 +143,8 @@ impl DomainValidator for StaticTxt {
     fn check(&self, domain: &DnsName, id: &Digest32) -> Result<(), String> {
         let want = txt_value(id);
         match self.0.lock().unwrap().get(domain.as_str()) {
-            Some(v) if v.iter().any(|x| x == &want) => Ok(()),
-            _ => Err(format!("no TXT {want:?} at _aegismesh.{}", domain.as_str())),
+            Some(v) if txt_matches(v, id) => Ok(()),
+            _ => Err(format!("no TXT {want:?} at _keywitness.{}", domain.as_str())),
         }
     }
 }
@@ -286,8 +295,8 @@ pub fn detect_equivocation(a: &SignedCheckpoint, b: &SignedCheckpoint, witnesses
     }
     let mut guilty = vec![];
     for w in witnesses {
-        let sa = a.cosignatures.iter().any(|c| aegis_transparency::verify_cosignature(w, ca, c));
-        let sb = b.cosignatures.iter().any(|c| aegis_transparency::verify_cosignature(w, cb, c));
+        let sa = a.cosignatures.iter().any(|c| keywitness_transparency::verify_cosignature(w, ca, c));
+        let sb = b.cosignatures.iter().any(|c| keywitness_transparency::verify_cosignature(w, cb, c));
         if sa && sb {
             guilty.push(w.key_id());
         }

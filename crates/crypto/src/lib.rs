@@ -1,4 +1,4 @@
-//! AegisMesh cryptographic primitives.
+//! KeyWitness cryptographic primitives.
 //!
 //! Everything here is a thin, explicit wrapper around AWS-LC (via `aws-lc-rs`).
 //! No novel primitives are defined. The only "constructions" are:
@@ -20,7 +20,7 @@ use aws_lc_rs::signature::PqdsaKeyPair;
 use thiserror::Error;
 
 /// Protocol label used as the prefix of every domain-separation tag.
-pub const PROTOCOL_LABEL: &str = "AegisMesh-v0";
+pub const PROTOCOL_LABEL: &str = "KeyWitness-v0";
 
 pub const ED25519_PK_LEN: usize = 32;
 pub const ED25519_SIG_LEN: usize = 64;
@@ -46,7 +46,7 @@ pub enum CryptoError {
     Rng,
 }
 
-/// Signature suite code points (see draft-grima-tls-aegismesh, "Signature Suites").
+/// Signature suite code points (see draft-grima-tls-keywitness, "Signature Suites").
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 #[repr(u16)]
 pub enum Suite {
@@ -102,7 +102,7 @@ impl Suite {
     }
 }
 
-/// Domain-separated SHA-256: `SHA-256("AegisMesh-v0/" || tag || 0x00 || data)`.
+/// Domain-separated SHA-256: `SHA-256("KeyWitness-v0/" || tag || 0x00 || data)`.
 pub fn hash(tag: &str, data: &[u8]) -> Digest32 {
     hash_parts(tag, &[data])
 }
@@ -154,7 +154,7 @@ pub fn ct_eq(a: &[u8], b: &[u8]) -> bool {
 
 /// The exact byte string that is signed: binds protocol, suite and context.
 ///
-/// `"AegisMesh-v0/sig" || 0x00 || suite(u16 BE) || len(context)(u8) || context || message`
+/// `"KeyWitness-v0/sig" || 0x00 || suite(u16 BE) || len(context)(u8) || context || message`
 ///
 /// Binding the suite prevents a component of a hybrid signature from being
 /// presented as a standalone signature under a different suite ("stripping").

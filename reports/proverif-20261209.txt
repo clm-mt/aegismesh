@@ -1,7 +1,7 @@
---- aegis_auth
+--- keywitness_auth
 RESULT event(ClientAccepts(k_7,n_2)) ==> event(Authorized(k_7)) is true.
 RESULT inj-event(ClientAccepts(k_7,n_2)) ==> inj-event(ServerRuns(k_7,n_2)) is true.
---- aegis_auth_broken
+--- keywitness_auth_broken
 RESULT event(ClientAccepts(k_7,n_2)) ==> event(Authorized(k_7)) is false.
 RESULT inj-event(ClientAccepts(k_7,n_2)) ==> inj-event(ServerRuns(k_7,n_2)) is false.
 RESULT (even event(ClientAccepts(k_7,n_2)) ==> event(ServerRuns(k_7,n_2)) is false.)

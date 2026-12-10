@@ -1,6 +1,6 @@
-//! One AegisMesh handshake on 127.0.0.1:44443 with SSLKEYLOGFILE support, for packet inspection.
-use aegis_crypto::Suite;
-use aegis_tests::*;
+//! One KeyWitness handshake on 127.0.0.1:44443 with SSLKEYLOGFILE support, for packet inspection.
+use keywitness_crypto::Suite;
+use keywitness_tests::*;
 use std::sync::Arc;
 fn main() {
     let mut lab = Lab::new(Suite::HybridEd25519MlDsa65, Suite::Ed25519);

@@ -1,17 +1,17 @@
-//! AegisMesh laboratory origin server.
+//! KeyWitness laboratory origin server.
 //!
 //! Modes:
 //! * `origin` (default): serves HTTPS over TLS 1.3 with an RFC 7250 raw public
-//!   key, staples fresh AegisMesh evidence, and rotates its operational key
+//!   key, staples fresh KeyWitness evidence, and rotates its operational key
 //!   automatically through the controller quorum.
 //! * `impostor-key`: attacker that hijacked DNS/routing; presents its own key
 //!   and staples the victim's genuine (publicly fetchable) evidence.
 //! * `impostor-x509`: attacker holding a certificate from a compromised Web PKI CA.
 
-use aegis_crypto::{sha256, SigningKey, Suite};
-use aegis_protocol::hexfmt::d32_from_hex;
-use aegis_protocol::*;
-use aegis_server::{certified_key, server_config, AegisResolver};
+use keywitness_crypto::{sha256, SigningKey, Suite};
+use keywitness_protocol::hexfmt::d32_from_hex;
+use keywitness_protocol::*;
+use keywitness_server::{certified_key, server_config, KeyWitnessResolver};
 use clap::Parser;
 use serde_json::json;
 use std::sync::{Arc, Mutex};
@@ -50,13 +50,13 @@ struct Args {
     #[arg(long, env = "UPSTREAM")]
     upstream: Option<String>,
     /// Dual stack (migration): clients that do NOT ask for raw public keys get this ordinary
-    /// X.509 certificate chain (PEM) instead of a handshake failure. AegisMesh clients always
-    /// get the raw key + evidence and never accept X.509 for an AegisMesh site.
+    /// X.509 certificate chain (PEM) instead of a handshake failure. KeyWitness clients always
+    /// get the raw key + evidence and never accept X.509 for an KeyWitness site.
     #[arg(long, env = "LEGACY_CERT")]
     legacy_cert: Option<String>,
     #[arg(long, env = "LEGACY_KEY")]
     legacy_key: Option<String>,
-    /// Backend for legacy (X.509) clients, e.g. a page explaining how to get an AegisMesh browser.
+    /// Backend for legacy (X.509) clients, e.g. a page explaining how to get an KeyWitness browser.
     #[arg(long, env = "LEGACY_UPSTREAM")]
     legacy_upstream: Option<String>,
 }
@@ -93,7 +93,7 @@ struct App {
     a: Args,
     id: [u8; 32],
     http: reqwest::Client,
-    resolver: Arc<AegisResolver>,
+    resolver: Arc<KeyWitnessResolver>,
     current: Mutex<Option<Arc<SigningKey>>>,
     status: Mutex<Status>,
     rotate_lock: tokio::sync::Mutex<()>,
@@ -299,7 +299,7 @@ async fn serve_tls(app: Arc<App>, cfg: Arc<rustls::ServerConfig>) -> anyhow::Res
             let body = {
             let s = app.status.lock().unwrap();
             format!(
-                "<!doctype html><title>{d}</title><h1>{d}</h1><p>Served over TLS 1.3 with an AegisMesh-authenticated raw public key (no X.509).</p>\
+                "<!doctype html><title>{d}</title><h1>{d}</h1><p>Served over TLS 1.3 with an KeyWitness-authenticated raw public key (no X.509).</p>\
                  <pre>identity  {id}\nkey       {k} ({suite})\nnot_after {na}\nrotations {r}\nmode      {m}</pre>\n",
                 d = app.a.domain,
                 id = hex::encode(app.id),
@@ -378,7 +378,7 @@ async fn main() -> anyhow::Result<()> {
     tracing_subscriber::fmt().with_env_filter(tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into())).init();
     let a = Args::parse();
     let id = d32_from_hex(&a.identity_id)?;
-    let resolver = AegisResolver::new();
+    let resolver = KeyWitnessResolver::new();
     let app = Arc::new(App {
         a: a.clone(),
         id,

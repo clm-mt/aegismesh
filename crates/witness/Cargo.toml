@@ -1,15 +1,15 @@
 [package]
-name = "aegis-witness"
-description = "AegisMesh validating witness: replicates the identity log, validates every transition and cosigns checkpoints"
+name = "keywitness-witness"
+description = "KeyWitness validating witness: replicates the identity log, validates every transition and cosigns checkpoints"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
 
 [dependencies]
-aegis-crypto.workspace = true
-aegis-protocol.workspace = true
-aegis-identity.workspace = true
-aegis-transparency.workspace = true
+keywitness-crypto.workspace = true
+keywitness-protocol.workspace = true
+keywitness-identity.workspace = true
+keywitness-transparency.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
 axum.workspace = true

@@ -1,7 +1,7 @@
 //! Talking to the log and the controller quorum (shared by the server and the agent).
 
-use aegis_protocol::hexfmt::d32_from_hex;
-use aegis_protocol::*;
+use keywitness_protocol::hexfmt::d32_from_hex;
+use keywitness_protocol::*;
 use std::time::Duration;
 
 pub fn now() -> u64 {
@@ -11,7 +11,7 @@ pub fn now() -> u64 {
 pub struct LogOps {
     pub http: reqwest::Client,
     pub log_url: String,
-    pub id: aegis_crypto::Digest32,
+    pub id: keywitness_crypto::Digest32,
     pub controller_urls: Vec<String>,
     pub token_file: String,
 }

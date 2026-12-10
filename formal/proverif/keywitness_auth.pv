@@ -1,4 +1,4 @@
-(* AegisMesh server authentication — symbolic (Dolev-Yao) model for ProVerif.
+(* KeyWitness server authentication — symbolic (Dolev-Yao) model for ProVerif.
    Abstractions (documented in formal/README.md):
    - signatures are perfect; hashes/Merkle proofs abstracted as the signed tuple cp(id, pk);
    - the TLS 1.3 handshake is abstracted to: client nonce, server signs (nonce, pk) with the op key

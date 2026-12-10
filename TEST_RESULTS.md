@@ -3,10 +3,10 @@
 ## Automated suites — `make test` (`cargo test --workspace --release`)
 | Suite | Result |
 |---|---|
-| aegis-crypto unit (suites, hybrid AND, anti-stripping, SPKI/PKCS#8) | 5 passed |
-| aegis-protocol unit (SPKI prefixes vs AWS-LC, DNS canonical form, round-trip, trailing bytes) | 3 passed |
-| aegis-identity unit + property (64 cases each) | 17 passed |
-| aegis-transparency unit + property (RFC 9162 proofs n≤40, tamper prop-test, quorum, state proofs) | 5 passed |
+| keywitness-crypto unit (suites, hybrid AND, anti-stripping, SPKI/PKCS#8) | 5 passed |
+| keywitness-protocol unit (SPKI prefixes vs AWS-LC, DNS canonical form, round-trip, trailing bytes) | 3 passed |
+| keywitness-identity unit + property (64 cases each) | 17 passed |
+| keywitness-transparency unit + property (RFC 9162 proofs n≤40, tamper prop-test, quorum, state proofs) | 5 passed |
 | tests/integration/milestone.rs (real TLS 1.3 over loopback) | 5 passed |
 | tests/adversarial/matrix.rs (S01–S19 + witness + fuzz-like) | 21 passed |
 | tests/adversarial/bootstrap.rs (B01–B12 domain validation, transfer) | 12 passed |
@@ -25,7 +25,7 @@
 | S07 | Revoked key with fresh evidence | reject | `UnauthorisedKey` |
 | S08 | Replay of historical evidence | reject | `Rollback`; `StaleCheckpoint` after window |
 | S09 | Split view by malicious log | no split with f≤1; f=2 split detectable | as expected; `detect_equivocation` names exactly the 2 culprits |
-| S10/11 | DNS hijack + compromised Web PKI CA cert | reject (legacy client is fooled) | legacy accepts; AegisMesh rejects |
+| S10/11 | DNS hijack + compromised Web PKI CA cert | reject (legacy client is fooled) | legacy accepts; KeyWitness rejects |
 | S12 | TLS 1.2 server / X.509-only / evidence stripped | reject | handshake failure / failure / `NoEvidence` |
 | S13 | One witness offline | continue | accept with 3 cosignatures; witness catches up |
 | S14 | Quorum loss | old evidence until max age, then fail closed | as expected |
@@ -73,10 +73,10 @@ Live attacks `make attack-test` → reports/lab-attacks-20261209.txt: **10/10 PA
 
 ## Browser (2026-12-10) — `make browser-demo` → reports/browser/
 Unmodified Chromium 159 (Chrome for Testing), no CA installed, no proxy configured, opening
-`http://shop.aegis.test.localhost:7777/` → aegis-gateway → AegisMesh TLS → aegis-server → stock nginx.
+`http://shop.keywitness.test.localhost:7777/` → keywitness-gateway → KeyWitness TLS → keywitness-server → stock nginx.
 | ID | Check | Result |
 |---|---|---|
-| B-1 | Site served with `x-aegismesh-*` identity headers (4/4 witnesses) | PASS |
+| B-1 | Site served with `x-keywitness-*` identity headers (4/4 witnesses) | PASS |
 | B-2 | Verification bar injected; page reads it (screenshot 1-verified.png) | PASS |
 | B-3 | Visitor DNS hijacked to impostor (:7778) → 502 refusal, plain-language reason, no bypass (2-hijacked.png) | PASS |
 Regression after the change: 68/68 tests, demo OK, 10/10 live attacks (reports/*-20261210.txt). `cargo audit`: no advisories (reports/cargo-audit-20261210.txt).
@@ -94,16 +94,16 @@ ML-DSA controllers at year 10, 2 %/year transfers (20 completed). Measured:
 ## Formal
 - TLA+ `formal/tla/WitnessQuorum.tla` (TLC 1.8.0, exhaustive): n=4,q=3,f=1 **no violation** (108 states);
   n=4,q=3,f=2 **NoSplitView violated** (expected); n=7,q=5,f=2 **no violation** (3,888 states). Output: reports/tlc-witness-quorum.txt.
-- ProVerif 2.05 `formal/proverif/aegis_auth.pv`: no unauthorised key accepted and injective client/server agreement **true** with 1 controller + 1 witness compromised; **false** in the 2-controller sanity model (attack found). Abstractions: formal/README.md. Output: reports/proverif-20261209.txt.
+- ProVerif 2.05 `formal/proverif/keywitness_auth.pv`: no unauthorised key accepted and injective client/server agreement **true** with 1 controller + 1 witness compromised; **false** in the 2-controller sanity model (attack found). Abstractions: formal/README.md. Output: reports/proverif-20261209.txt.
 
 ## Benchmarks — `make benchmark` (reports/bench-20261209.md, env: reports/bench-env.txt)
 Shared, noisy 2-core host; loopback; treat as indicative.
 | Case | median ms | server→client bytes |
 |---|---|---|
 | X.509 ECDSA-P256 leaf+intermediate (no SCT/OCSP) | 15.8 | 2297 |
-| AegisMesh RPK Ed25519 | 5.0 | 2390 |
-| AegisMesh RPK ML-DSA-65 | 5.4 | 7565 |
-| AegisMesh full PQ (ML-DSA witnesses) | 3.9 | 23812 |
+| KeyWitness RPK Ed25519 | 5.0 | 2390 |
+| KeyWitness RPK ML-DSA-65 | 5.4 | 7565 |
+| KeyWitness full PQ (ML-DSA witnesses) | 3.9 | 23812 |
 Evidence bundle: 943 B (Ed25519 witnesses), 17,168 B (ML-DSA-65 witnesses); verify ≈0.4–0.5 ms.
 AuthorizeKey (2 hybrid signatures + validation) 3.7 ms; 4-witness checkpoint 12.3 ms; hybrid event 6,931 B.
 
@@ -113,15 +113,15 @@ make test; make demo; make benchmark
 java -cp ~/.local/share/tla/tla2tools.jar tlc2.TLC -config formal/tla/f1.cfg -deadlock formal/tla/WitnessQuorum.tla
 ```
 
-## Certificate-key mode, live (2026-12-10, public demo aegis-demo.clm.mt)
-Stock nginx + Let's Encrypt certificate (ECDSA P-256) + `aegis-agent`; proof served at `/.well-known/aegismesh`.
+## Certificate-key mode, live (2026-12-10, public demo the former demo host)
+Stock nginx + Let's Encrypt certificate (ECDSA P-256) + `keywitness-agent`; proof served at `/.well-known/keywitness`.
 | Check | Observed |
 |---|---|
 | Agent binds the LE certificate key, retires the previous raw key | bound in 2.9 s; old key revoked |
-| `aegis-verify`: real leaf certificate from the public IP + public proof | `ok`, 4/4 witnesses, first-contact |
-| `aegis-verify`: rogue self-signed certificate for the same name + genuine proof | `UnauthorisedKey` |
-| `aegis-verify`: proof for another host | `DomainMismatch` |
-| `aegis-verify` (x86_64 build, emulated): proof 334 s old | `StaleCheckpoint` (max 120 s) |
+| `keywitness-verify`: real leaf certificate from the public IP + public proof | `ok`, 4/4 witnesses, first-contact |
+| `keywitness-verify`: rogue self-signed certificate for the same name + genuine proof | `UnauthorisedKey` |
+| `keywitness-verify`: proof for another host | `DomainMismatch` |
+| `keywitness-verify` (x86_64 build, emulated): proof 334 s old | `StaleCheckpoint` (max 120 s) |
 | Min (Electron 45, Chromium TLS) opening the public site | green shield; page loads (reports/browser/certkey/min-public-verified.png) |
 | Min with the name mapped to a local impostor holding its own certificate | refused, error page explains `UnauthorisedKey` (min-hijack-refused.png) |
 Android (Fulguris) build: see STATUS.md; not exercised on a device (no device or emulator on this host).
@@ -131,7 +131,7 @@ Android (Fulguris) build: see STATUS.md; not exercised on a device (no device or
 |---|---|
 | nginx:1.27-alpine + rpk_shim.so, ordinary client (curl) | X.509 chain, 200, verified |
 | same server, OpenSSL 3.3 `s_client -enable_server_rpk` | "Server-to-client raw public key negotiated" |
-| `aegis-client` (raw key only) + proof from /.well-known | authenticated, TLS 1.3, ECDSA-P256, 4/4 witnesses, 200 OK; median 7.4 ms (n=5) |
+| `keywitness-client` (raw key only) + proof from /.well-known | authenticated, TLS 1.3, ECDSA-P256, 4/4 witnesses, 200 OK; median 7.4 ms (n=5) |
 | impostor nginx+shim with its own key, genuine proof | `UnauthorisedKey` |
 | no proof | `NoEvidence` |
 | bound key wrapped in an expired, self-signed, wrong-name certificate | authenticated (certificate contents unused) |
@@ -139,7 +139,7 @@ Android (Fulguris) build: see STATUS.md; not exercised on a device (no device or
 ## Live: stock nginx 1.31.4 + shim, in-band proof, ML-KEM (2026-12-10)
 | Check | Observed |
 |---|---|
-| `aegis-client` → 130.61.140.32:443, no evidence file | authenticated, TLS 1.3, X25519MLKEM768, ECDSA-P256 raw key, 4/4 witnesses, 200 OK; median 7.0 ms (n=5) |
+| `keywitness-client` → 130.61.140.32:443, no evidence file | authenticated, TLS 1.3, X25519MLKEM768, ECDSA-P256 raw key, 4/4 witnesses, 200 OK; median 7.0 ms (n=5) |
 | curl (system OpenSSL 3.0) via public DNS | Let's Encrypt chain verified, 200 |
 | OpenSSL 3.5 ordinary client | X.509 verified, group X25519MLKEM768 |
 | Packaged Min (cert-key mode) | green shield (min-on-shim-nginx.png) |
@@ -148,7 +148,7 @@ Android (Fulguris) build: see STATUS.md; not exercised on a device (no device or
 ## Multi-channel first contact, Min against the live site (ADR-0013)
 | Check (fresh profile) | Observed |
 |---|---|
-| aegis-demo.clm.mt (LE valid + witness-validated) | verified, host learned (min-first-contact-multichannel.png) |
+| the former demo host (LE valid + witness-validated) | verified, host learned (min-first-contact-multichannel.png) |
 | impostor with self-signed cert for the name | `FirstContactNeedsWebPki`, nothing learned (min-first-contact-impostor.png) |
 
 ## Fuzzing (2026-12-10, cargo-fuzz 0.13.2 / libFuzzer, nightly, 600 s per target, 4 in parallel on aarch64)
@@ -164,20 +164,20 @@ signature, Merkle and policy checks). `verify_json` pins `trust`/`store` so the 
 | `verify_json` (browser entry point: desktop helper / Android JNI) | 2.2 M | 3064 | 0 |
 
 Three "slow-unit" reports were written while Docker builds ran on the host; re-run in isolation they take 0–1 ms (host contention, not a finding).
-Reproduce: `cd fuzz && cargo +nightly fuzz run -O <target> corpus/<target> -- -max_total_time=600` (verify targets read `../lab/public-secrets/trust-dv.json` or `AEGIS_FUZZ_TRUST`).
+Reproduce: `cd fuzz && cargo +nightly fuzz run -O <target> corpus/<target> -- -max_total_time=600` (verify targets read `../lab/public-secrets/trust-dv.json` or `KEYWITNESS_FUZZ_TRUST`).
 
 ## Automatic renewal live (2026-12-10): nginx ACME module, TLS-ALPN-01
 
 - Offline first: Pebble + shim nginx image: issued over TLS-ALPN-01 on 443; served cert = issued cert; RPK negotiated with the same key; X25519MLKEM768; fallback map serves the old certificate while none is issued (CA unreachable).
 - Live: Let's Encrypt (YE2) issued within seconds of recreating `web`; agent (`CERT=/srv/acme`) bound new ECDSA-P256 key `cee4dc27…` in 1.9 s and retired `f7821d3c…`; state_seq 49, 4/4 cosignatures.
-- `aegis-verify` (cert from the wire + live proof): ok, 4 witnesses. `aegis-client` raw-key path to 130.61.140.32: TLS 1.3, 4/4, trust_basis learned. curl WebPKI: 200, verify 0.
+- `keywitness-verify` (cert from the wire + live proof): ok, 4 witnesses. `keywitness-client` raw-key path to 130.61.140.32: TLS 1.3, 4/4, trust_basis learned. curl WebPKI: 200, verify 0.
 - `cargo test --release --workspace`: 83 passed, 0 failed.
 
 ## Open for testing (2026-12-10)
-- Public repository https://github.com/clm-mt/aegismesh (clean snapshot; private vulnerability reporting on). A fresh snapshot built from scratch passed `make test`: 83 passed, 0 failed.
-- Deliberate impostor live at https://aegis-demo.clm.mt:4443: Let's Encrypt (YE1) certificate, key `fcd05e26…` (real key `cee4dc27…`). curl WebPKI: 200. `aegis-verify` (cert + live proof, webpki_ok=true): `UnauthorisedKey`. `aegis-client` raw-key path: `UnauthorisedKey`. Live proof still lists 1 authorised key (`cee4dc27…`).
-- **Bug found with it (Fulguris/Android):** `intercept()` ignored non-443 ports, so a CA-valid impostor on another port would have loaded with CA validation only. Fixed: every port of an AegisMesh name is checked; verdicts keyed by origin. Min (desktop) was not affected (Chromium's verify callback covers every port). Device confirmation pending.
-- **Android green lock:** the toolbar colour filter overrode the green tint; fixed (the AegisMesh dialog already opened, so verification itself was working).
+- Public repository https://github.com/clm-mt/keywitness (clean snapshot; private vulnerability reporting on). A fresh snapshot built from scratch passed `make test`: 83 passed, 0 failed.
+- Deliberate impostor live at the former demo host (retired 2026-12-10):4443: Let's Encrypt (YE1) certificate, key `fcd05e26…` (real key `cee4dc27…`). curl WebPKI: 200. `keywitness-verify` (cert + live proof, webpki_ok=true): `UnauthorisedKey`. `keywitness-client` raw-key path: `UnauthorisedKey`. Live proof still lists 1 authorised key (`cee4dc27…`).
+- **Bug found with it (Fulguris/Android):** `intercept()` ignored non-443 ports, so a CA-valid impostor on another port would have loaded with CA validation only. Fixed: every port of an KeyWitness name is checked; verdicts keyed by origin. Min (desktop) was not affected (Chromium's verify callback covers every port). Device confirmation pending.
+- **Android green lock:** the toolbar colour filter overrode the green tint; fixed (the KeyWitness dialog already opened, so verification itself was working).
 - Incident: while adding the impostor, port 8443 collided with another service on the host; the demo was down ~2 min and an NSG rule for 8443 existed for ~3 min before removal. Impostor moved to 4443 (verified free).
 
 ## Firefox add-on (2026-12-10, G2 prototype)

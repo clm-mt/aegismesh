@@ -3,12 +3,12 @@
 version = 4
 
 [[package]]
-name = "aegis-client"
+name = "keywitness-client"
 version = "0.1.0"
 dependencies = [
- "aegis-crypto",
- "aegis-protocol",
- "aegis-transparency",
+ "keywitness-crypto",
+ "keywitness-protocol",
+ "keywitness-transparency",
  "anyhow",
  "clap",
  "hex",
@@ -19,7 +19,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "aegis-crypto"
+name = "keywitness-crypto"
 version = "0.1.0"
 dependencies = [
  "aws-lc-rs",
@@ -28,50 +28,50 @@ dependencies = [
 ]
 
 [[package]]
-name = "aegis-fuzz"
+name = "keywitness-fuzz"
 version = "0.0.0"
 dependencies = [
- "aegis-client",
- "aegis-protocol",
- "aegis-verify",
+ "keywitness-client",
+ "keywitness-protocol",
+ "keywitness-verify",
  "libfuzzer-sys",
  "serde_json",
 ]
 
 [[package]]
-name = "aegis-identity"
+name = "keywitness-identity"
 version = "0.1.0"
 dependencies = [
- "aegis-crypto",
- "aegis-protocol",
+ "keywitness-crypto",
+ "keywitness-protocol",
  "thiserror",
 ]
 
 [[package]]
-name = "aegis-protocol"
+name = "keywitness-protocol"
 version = "0.1.0"
 dependencies = [
- "aegis-crypto",
+ "keywitness-crypto",
  "hex",
  "thiserror",
 ]
 
 [[package]]
-name = "aegis-transparency"
+name = "keywitness-transparency"
 version = "0.1.0"
 dependencies = [
- "aegis-crypto",
- "aegis-identity",
- "aegis-protocol",
+ "keywitness-crypto",
+ "keywitness-identity",
+ "keywitness-protocol",
  "thiserror",
 ]
 
 [[package]]
-name = "aegis-verify"
+name = "keywitness-verify"
 version = "0.1.0"
 dependencies = [
- "aegis-client",
- "aegis-protocol",
+ "keywitness-client",
+ "keywitness-protocol",
  "anyhow",
  "hex",
  "serde_json",

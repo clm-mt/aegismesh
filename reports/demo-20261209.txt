@@ -1,11 +1,11 @@
 
-=== 1. Authenticated TLS 1.3 to shop.aegis.test (raw public key, no X.509) ===
+=== 1. Authenticated TLS 1.3 to shop.keywitness.test (raw public key, no X.509) ===
 {
   "authenticated": true,
   "checkpoint_age_secs": 2,
   "checkpoint_size": 7,
   "cipher_suite": "Some(TLS13_AES_256_GCM_SHA384)",
-  "domain": "shop.aegis.test",
+  "domain": "shop.keywitness.test",
   "handshake_ms": 65.912571,
   "http_status_line": "HTTP/1.1 200 OK",
   "identity_id": "5851f8e7d86dbdd2f7ba83d883b577cd529548ea0d7398d972683609e9de9111",
@@ -13,7 +13,7 @@
   "key_exchange": "Some(X25519MLKEM768)",
   "operational_key_not_after": 1796854949,
   "operational_key_suite": "Ed25519",
-  "server_auth": "RFC 7250 raw public key + AegisMesh evidence (no X.509)",
+  "server_auth": "RFC 7250 raw public key + KeyWitness evidence (no X.509)",
   "state_seq": 6,
   "tls_version": "Some(TLSv1_3)",
   "trust_basis": "pinned",

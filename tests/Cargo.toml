@@ -1,6 +1,6 @@
 [package]
-name = "aegis-tests"
-description = "AegisMesh integration and adversarial test suites (in-process laboratory harness)"
+name = "keywitness-tests"
+description = "KeyWitness integration and adversarial test suites (in-process laboratory harness)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -10,14 +10,14 @@ publish = false
 path = "harness.rs"
 
 [dependencies]
-aegis-crypto.workspace = true
-aegis-protocol.workspace = true
-aegis-identity.workspace = true
-aegis-transparency.workspace = true
-aegis-client.workspace = true
-aegis-server.workspace = true
-aegis-witness.workspace = true
-aegis-verify = { path = "../crates/verify" }
+keywitness-crypto.workspace = true
+keywitness-protocol.workspace = true
+keywitness-identity.workspace = true
+keywitness-transparency.workspace = true
+keywitness-client.workspace = true
+keywitness-server.workspace = true
+keywitness-witness.workspace = true
+keywitness-verify = { path = "../crates/verify" }
 serde_json.workspace = true
 rustls.workspace = true
 anyhow.workspace = true

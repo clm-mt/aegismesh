@@ -9,5 +9,5 @@ lab/bin/
 lab/public-secrets/
 lab/public-legacy/downloads/
 lab/rpk-shim/*.so
-browser/firefox/aegis_verify.wasm
+browser/firefox/keywitness_verify.wasm
 /dist/

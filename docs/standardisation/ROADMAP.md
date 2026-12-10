@@ -1,6 +1,6 @@
 # Road to a browser standard (2026-12-10, revised)
 
-AegisMesh becomes a standard only if (1) browsers can ship it without breaking anything,
+KeyWitness becomes a standard only if (1) browsers can ship it without breaking anything,
 (2) site owners can turn it on with almost no effort, (3) independent people have tested,
 attacked and reimplemented it, and (4) an IETF working group owns the specification.
 Every goal below serves one of those four. It is a multi-year path; dates are targets, not promises.
@@ -24,8 +24,8 @@ The destination is CA-free web authentication. What gets replaced is the CA's *a
 
 | Phase | Server | Browser first contact | Later visits | Who can impersonate a site |
 |---|---|---|---|---|
-| A. Coexist (live today) | normal CA certificate + `aegis-agent` | CA **and** witness quorum must agree | identity only, CA ignored | nobody after first contact; at first contact, a CA *and* a witness quorum together |
-| B. CA-optional | raw key (RFC 7250) for AegisMesh browsers, certificate for others, same port (live today via the shim) | witness quorum alone | identity only | a witness quorum, publicly logged |
+| A. Coexist (live today) | normal CA certificate + `keywitness-agent` | CA **and** witness quorum must agree | identity only, CA ignored | nobody after first contact; at first contact, a CA *and* a witness quorum together |
+| B. CA-optional | raw key (RFC 7250) for KeyWitness browsers, certificate for others, same port (live today via the shim) | witness quorum alone | identity only | a witness quorum, publicly logged |
 | C. CA-free | raw key only | witness quorum alone (or preload) | identity only | a witness quorum, publicly logged; nobody after first contact |
 
 Why phases rather than a clean break: every clean-break proposal (DANE, HPKP, Convergence,
@@ -46,7 +46,7 @@ identity did not authorise.
 - `TESTING.md`: 2-minute tester path and 10-minute researcher path. **Done 2026-12-10.**
 - Green lock on Android fixed (toolbar colour filter overrode it). **Done 2026-12-10.**
 - Public read-only log endpoints (checkpoints, inclusion proofs, identity state) so anyone can monitor.
-- A deliberate impostor page (valid CA certificate, wrong key) that AegisMesh browsers refuse. **Done 2026-12-10:** https://aegis-demo.clm.mt:4443
+- A deliberate impostor page (valid CA certificate, wrong key) that KeyWitness browsers refuse. **Done 2026-12-10:** https://keywitness.clm.mt:4443
 - Published test vectors (valid/invalid evidence bundles + expected verdicts) generated from the test suite.
 - Exit: at least 3 people outside CLM have run it and filed issues.
 
@@ -57,12 +57,12 @@ identity did not authorise.
 - Keep Min (desktop) and Fulguris (Android) as reference clients; signed builds when there is a budget.
 - **Done 2026-12-10 (prototype):** `browser/firefox/`, 515 KB. The verifier runs inside the add-on as WebAssembly
   (AWS-LC compiled with the WASI SDK), so there is no helper to install. Discovery by built-in list or an
-  `AegisMesh: v=1` response header (HSTS-like, no DNS lookups leaking browsing). Tested in Firefox 162 headless.
+  `KeyWitness: v=1` response header (HSTS-like, no DNS lookups leaking browsing). Tested in Firefox 162 headless.
   Remaining: Mozilla signing (needs the owner's addons.mozilla.org API key) so it installs with one click.
 - Exit: an ordinary Firefox user tests it with one install.
 
 ### G3: Self-serve site onboarding (Q1–Q2 2027)
-- `aegis-agent init <domain>`: creates the identity, prints the one DNS TXT record to add, waits
+- `keywitness-agent init <domain>`: creates the identity, prints the one DNS TXT record to add, waits
   for the witness quorum, then runs as today. Rate-limited, test-log only.
 - Packages: Docker image, `.deb`, systemd unit; documented for nginx (ACME module), Caddy, Apache + certbot.
 - Exit: 10 outside sites in the test log without our help.
@@ -77,8 +77,8 @@ identity did not authorise.
 - Exit: no single organisation can make browsers accept a key on its own.
 
 ### G5: A specification others can implement (2027)
-- Draft -01: certificate-key mode as the main mode, in-band proof extension (now 0xAE57,
-  private-use), `/.well-known/aegismesh`, discovery (`_aegismesh` TXT / HTTPS RR parameter),
+- Draft -01: certificate-key mode as the main mode, in-band proof extension (now 0xFF4B,
+  private-use), `/.well-known/keywitness`, discovery (`_keywitness` TXT / HTTPS RR parameter),
   first-contact rule, raw-key mode as an option.
 - A second, independent verifier (e.g. Go) written from the draft alone; interop test suite.
 - Exit: two implementations agree on all test vectors.

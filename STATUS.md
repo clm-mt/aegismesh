@@ -15,17 +15,22 @@ rejected; authorised rotation keeps the identity. Works in-process and in the Do
 | 6 Recovery & agility | Done in state machine + tests; live recovery CLI present, untested end-to-end |
 | 7 Formal | TLA+ quorum safety (TLC) + ProVerif authentication/injective agreement, with sanity counter-models |
 | 8 Browser | **Working in unmodified Chromium via the local gateway** (`*.localhost`, no CA, no proxy settings): docs/browser-integration/GATEWAY.md, `make browser-demo` 3/3. Native support: plan only (host cannot build Chromium) |
-| 9 Standardisation | draft-grima-tls-aegismesh-00 internal working copy (not submitted) |
+| 9 Standardisation | draft-grima-tls-keywitness-00 internal working copy (not submitted) |
 | Bootstrap/transfer | Done (ADR-0009): witness-quorum DNS attestations, DV first contact, 30-day transfers; B01–B12 + live L7 |
 
-**Certificate-key mode (ADR-0011) is live** at https://aegis-demo.clm.mt: stock nginx + Let's Encrypt
-certificate + `aegis-agent` (binds the certificate key, serves `/.well-known/aegismesh`). No proxy in
+**Certificate-key mode (ADR-0011) is live** at https://keywitness.clm.mt: stock nginx + Let's Encrypt
+certificate + `keywitness-agent` (binds the certificate key, serves `/.well-known/keywitness`). No proxy in
 front of the site. Browsers (Min desktop: Linux x64/arm64, Windows x64; Fulguris Android 11+ arm64)
 verify the certificate key against the witness-confirmed identity and ignore the CA; downloads +
 SHA256SUMS on the site. Renewal is automatic: nginx's stock ACME module (TLS-ALPN-01 on port 443, no DNS token,
 no port 80); the agent binds each new key (first switch live 2026-12-10: bound in 1.9 s, old key retired). Tested live: genuine key verified, impostor certificate refused (Min, packaged
 arm64 build). Android APK builds and bundles the JNI verifier, but is **not run on a device yet**.
-macOS build needs a Mac/CI (approval). Builds are unsigned.
+macOS build needs a Mac/CI (approval). Desktop/Android builds are unsigned.
 
-Totals at last run (2026-12-10): 81/81 automated tests (incl. C01–C12); earlier: 68/68 automated tests, demo OK, 10/10 live lab attacks, browser demo 3/3, cargo audit clean (277 crates).
-Site setup: `aegis-server` with `DOMAIN` + `UPSTREAM` in front of any HTTP app (lab: stock nginx).
+**Firefox add-on (signed by Mozilla, unlisted):** https://keywitness.clm.mt/downloads/keywitness-firefox.xpi
+(v0.3.0, wasm verifier, 4/4 live checks). **Clean rename to KeyWitness (2026-12-10):** new wire labels
+(`KeyWitness-v0`, proof magic `KWIT`, TLS extension 0xFF4B), DNS `_keywitness`, path `/.well-known/keywitness`,
+new demo network and domain; earlier AegisMesh-era clients do not work with it.
+
+Totals at last run (2026-12-10): 83/83 (after the rename); before: 81/81 automated tests (incl. C01–C12); earlier: 68/68 automated tests, demo OK, 10/10 live lab attacks, browser demo 3/3, cargo audit clean (277 crates).
+Site setup: `keywitness-server` with `DOMAIN` + `UPSTREAM` in front of any HTTP app (lab: stock nginx).

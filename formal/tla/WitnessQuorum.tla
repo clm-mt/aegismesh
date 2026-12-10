@@ -1,5 +1,5 @@
 ---------------------------- MODULE WitnessQuorum ----------------------------
-(* Split-view safety of AegisMesh witness cosigning (ADR-0006).
+(* Split-view safety of KeyWitness witness cosigning (ADR-0006).
    A malicious log proposes two conflicting checkpoints A and B at the same size.
    Honest witnesses cosign at most one value per size (they only extend their own
    replica); Byzantine witnesses cosign anything. Clients accept a value with

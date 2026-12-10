@@ -1,4 +1,4 @@
-//! `aegis-recovery`: offline ceremony tooling.
+//! `keywitness-recovery`: offline ceremony tooling.
 //!
 //! * `lab-init`   — generate every laboratory key, the genesis event and the client trust file.
 //! * `recovery-initiate` / `recovery-finalize` / `contest` — recovery ceremonies against a running log.
@@ -7,10 +7,10 @@
 //! recovery, witness and log keys belong in separate HSMs / offline devices
 //! under different administrative control (see RISKS.md R-OPS-1).
 
-use aegis_crypto::{SigningKey, Suite};
-use aegis_identity::build;
-use aegis_protocol::hexfmt::*;
-use aegis_protocol::*;
+use keywitness_crypto::{SigningKey, Suite};
+use keywitness_identity::build;
+use keywitness_protocol::hexfmt::*;
+use keywitness_protocol::*;
 use anyhow::{bail, Context};
 use clap::{Parser, Subcommand};
 use serde_json::json;
@@ -27,9 +27,9 @@ enum Cmd {
     LabInit {
         #[arg(long)]
         dir: PathBuf,
-        #[arg(long, default_value = "shop.aegis.test")]
+        #[arg(long, default_value = "shop.keywitness.test")]
         domain: String,
-        #[arg(long, default_value = "lab.aegis.test/log/0")]
+        #[arg(long, default_value = "lab.keywitness.test/log/0")]
         origin: String,
         #[arg(long, default_value = "hybrid")]
         controller_suite: String,
@@ -39,6 +39,10 @@ enum Cmd {
         max_age: u64,
         #[arg(long, default_value_t = 3600)]
         recovery_delay: u64,
+        /// Certificate-key mode from the start: also allow ECDSA P-256/P-384 and RSA keys, valid up to
+        /// 90 days (a CA certificate's lifetime, the state machine's maximum), so `keywitness-agent` can bind a web server's key.
+        #[arg(long)]
+        certificate_keys: bool,
         #[arg(long)]
         force: bool,
     },
@@ -98,7 +102,7 @@ fn now() -> u64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs()
 }
 
-/// Write the lab zone for `domain` with `_aegismesh` TXT records for `ids`.
+/// Write the lab zone for `domain` with `_keywitness` TXT records for `ids`.
 fn write_zone(dir: &Path, domain: &str, ids: &[&str], serial: u32) -> anyhow::Result<()> {
     let d = dir.join("dns");
     std::fs::create_dir_all(&d)?;
@@ -107,7 +111,7 @@ fn write_zone(dir: &Path, domain: &str, ids: &[&str], serial: u32) -> anyhow::Re
         "$ORIGIN {domain}.\n$TTL 5\n@ IN SOA ns.{domain}. hostmaster.{domain}. {serial} 60 60 3600 5\n@ IN NS ns.{domain}.\nns IN A 127.0.0.1\n"
     );
     for id in ids {
-        z += &format!("_aegismesh IN TXT \"aegismesh1 id={id}\"\n");
+        z += &format!("_keywitness IN TXT \"keywitness1 id={id}\"\n");
     }
     std::fs::write(d.join("zone"), z)?;
     Ok(())
@@ -144,7 +148,7 @@ fn main() -> anyhow::Result<()> {
     // reqwest is built with rustls (workspace feature unification): select AWS-LC.
     let _ = rustls::crypto::aws_lc_rs::default_provider().install_default();
     match Cli::parse().cmd {
-        Cmd::LabInit { dir, domain, origin, controller_suite, witness_suite, max_age, recovery_delay, force } => {
+        Cmd::LabInit { dir, domain, origin, controller_suite, witness_suite, max_age, recovery_delay, certificate_keys, force } => {
             if dir.join("genesis.bin").exists() && !force {
                 bail!("{} already initialised (use --force to overwrite)", dir.display());
             }
@@ -175,22 +179,36 @@ fn main() -> anyhow::Result<()> {
                 keys: rec.iter().map(|k| k.public_key().clone()).collect(),
                 threshold: 2,
                 delay_secs: recovery_delay,
-                salt: aegis_crypto::random_bytes::<32>().unwrap(),
+                salt: keywitness_crypto::random_bytes::<32>().unwrap(),
             };
             std::fs::write(dir.join("recovery-policy.bin"), policy.encode())?;
-            std::fs::write(dir.join("controller-token"), hex::encode(aegis_crypto::random_bytes::<32>().unwrap()))?;
+            std::fs::write(dir.join("controller-token"), hex::encode(keywitness_crypto::random_bytes::<32>().unwrap()))?;
             let mut g = build::genesis_event(
                 &domain,
                 ctrl.iter().map(|k| k.public_key().clone()).collect(),
                 2,
                 policy.commitment(),
-                IdentityPolicy::default(),
+                if certificate_keys {
+                    IdentityPolicy {
+                        max_op_key_lifetime: 90 * 86400,
+                        allowed_op_suites: vec![
+                            OpKeyKind::ED25519.code(),
+                            OpKeyKind::MLDSA65.code(),
+                            OpKeyKind::ECDSA_P256.code(),
+                            OpKeyKind::ECDSA_P384.code(),
+                            OpKeyKind::RSA.code(),
+                        ],
+                        ..IdentityPolicy::default()
+                    }
+                } else {
+                    IdentityPolicy::default()
+                },
                 now(),
             );
             for c in &ctrl {
                 g.approve(c).unwrap();
             }
-            aegis_identity::genesis(&g).map_err(|e| anyhow::anyhow!("{e}"))?;
+            keywitness_identity::genesis(&g).map_err(|e| anyhow::anyhow!("{e}"))?;
             let id = hex::encode(g.event.hash());
             std::fs::write(dir.join("genesis.bin"), g.encode())?;
             let trust = json!({
@@ -217,7 +235,7 @@ fn main() -> anyhow::Result<()> {
                 format!(
                     "IDENTITY_ID={id}\nDOMAIN={domain}\nORIGIN={origin}\nLOG_KEY={}\nGATEWAY_TOKEN={}\n",
                     pk_to_hex(log.public_key()),
-                    hex::encode(aegis_crypto::random_bytes::<16>().unwrap())
+                    hex::encode(keywitness_crypto::random_bytes::<16>().unwrap())
                 ),
             )?;
             println!("{}", serde_json::to_string_pretty(&json!({
@@ -247,7 +265,7 @@ fn main() -> anyhow::Result<()> {
                 keys: new_rec.iter().map(|k| k.public_key().clone()).collect(),
                 threshold: 2,
                 delay_secs: reveal.delay_secs,
-                salt: aegis_crypto::random_bytes::<32>().unwrap(),
+                salt: keywitness_crypto::random_bytes::<32>().unwrap(),
             };
             std::fs::write(dir.join("new-recovery-policy.bin"), new_policy.encode())?;
             let mut se = next_event(
@@ -286,18 +304,18 @@ fn main() -> anyhow::Result<()> {
         }
         Cmd::Register { domain, log_url } => {
             let ctrl: Vec<SigningKey> = (0..3).map(|_| SigningKey::generate(Suite::Ed25519).unwrap()).collect();
-            let mut g = aegis_identity::build::genesis_event(
+            let mut g = keywitness_identity::build::genesis_event(
                 &domain,
                 ctrl.iter().map(|k| k.public_key().clone()).collect(),
                 2,
-                aegis_crypto::random_bytes::<32>().unwrap(),
+                keywitness_crypto::random_bytes::<32>().unwrap(),
                 IdentityPolicy::default(),
                 now(),
             );
             for c in &ctrl {
                 g.approve(c).unwrap();
             }
-            println!("expects: _aegismesh.{domain} TXT \"aegismesh1 id={}\"", hex::encode(g.event.hash()));
+            println!("expects: _keywitness.{domain} TXT \"keywitness1 id={}\"", hex::encode(g.event.hash()));
             submit(&log_url, &g)?;
         }
     }

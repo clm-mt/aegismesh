@@ -1,8 +1,8 @@
-//! AegisMesh verification for ordinary browsers, as one pure JSON-in/JSON-out function.
+//! KeyWitness verification for ordinary browsers, as one pure JSON-in/JSON-out function.
 //!
 //! The browser keeps doing TLS itself (native networking, HTTP/2/3, forms, websockets).
-//! For an AegisMesh site it hands this function the leaf certificate it received and the
-//! evidence the site publishes at `/.well-known/aegismesh`; the answer is "this key is the
+//! For an KeyWitness site it hands this function the leaf certificate it received and the
+//! evidence the site publishes at `/.well-known/keywitness`; the answer is "this key is the
 //! one the witness-confirmed identity for this domain currently authorises" or a reason.
 //!
 //! Input:  {"host","cert" (base64 DER leaf),"evidence" (base64),"trust" (path),"store" (path),
@@ -10,8 +10,8 @@
 //! Output: {"ok":true,"identity","witnesses","trust_basis","key_kind","evidence_age","state_seq","key_not_after"}
 //!      or {"ok":false,"error","explain"}
 
-use aegis_client::{explain, unix_now, verify_certificate, ClientPolicy, SeenStore};
-use aegis_protocol::x509::b64;
+use keywitness_client::{explain, unix_now, verify_certificate, ClientPolicy, SeenStore};
+use keywitness_protocol::x509::b64;
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, OnceLock};
@@ -83,10 +83,10 @@ pub fn verify_json(input: &str) -> String {
     .to_string()
 }
 
-/// Android: `fulguris.network.AegisMesh.nativeVerify(String): String`.
+/// Android: `fulguris.network.KeyWitness.nativeVerify(String): String`.
 #[cfg(feature = "jni")]
 #[no_mangle]
-pub extern "system" fn Java_fulguris_network_AegisMesh_nativeVerify<'l>(
+pub extern "system" fn Java_fulguris_network_KeyWitness_nativeVerify<'l>(
     mut env: jni::JNIEnv<'l>,
     _class: jni::objects::JClass<'l>,
     input: jni::objects::JString<'l>,
@@ -99,24 +99,24 @@ pub extern "system" fn Java_fulguris_network_AegisMesh_nativeVerify<'l>(
     env.new_string(out).map(|s| s.into_raw()).unwrap_or(std::ptr::null_mut())
 }
 
-/// WebAssembly (wasm32-wasip1 reactor) entry points for the Firefox add-on:
-/// `aegis_alloc(len) -> ptr`, write the UTF-8 request there, `aegis_verify(ptr, len) -> ptr` of
-/// a 4-byte little-endian length followed by the UTF-8 answer; `aegis_free(ptr, len)` either buffer.
+/// WebAssembly (wasm32-wasip1 reactor) entry points for the KeyWitness Firefox add-on:
+/// `keywitness_alloc(len) -> ptr`, write the UTF-8 request there, `keywitness_verify(ptr, len) -> ptr` of
+/// a 4-byte little-endian length followed by the UTF-8 answer; `keywitness_free(ptr, len)` either buffer.
 #[cfg(target_family = "wasm")]
 mod wasm {
     #[no_mangle]
-    pub extern "C" fn aegis_alloc(len: usize) -> *mut u8 {
+    pub extern "C" fn keywitness_alloc(len: usize) -> *mut u8 {
         let mut v = Vec::<u8>::with_capacity(len);
         let p = v.as_mut_ptr();
         std::mem::forget(v);
         p
     }
     #[no_mangle]
-    pub unsafe extern "C" fn aegis_free(ptr: *mut u8, len: usize) {
+    pub unsafe extern "C" fn keywitness_free(ptr: *mut u8, len: usize) {
         drop(Vec::from_raw_parts(ptr, 0, len));
     }
     #[no_mangle]
-    pub unsafe extern "C" fn aegis_verify(ptr: *const u8, len: usize) -> *mut u8 {
+    pub unsafe extern "C" fn keywitness_verify(ptr: *const u8, len: usize) -> *mut u8 {
         let req = String::from_utf8_lossy(std::slice::from_raw_parts(ptr, len)).into_owned();
         let out = super::verify_json(&req).into_bytes();
         let mut buf = Vec::with_capacity(4 + out.len());

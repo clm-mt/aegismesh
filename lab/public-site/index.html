@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AegisMesh demo · aegis-demo.clm.mt</title>
-<meta name="description" content="A live demo of AegisMesh: websites proved by their own key and independent witnesses, not by a certificate authority.">
+<title>KeyWitness demo · decentralised web authentication</title>
+<meta name="description" content="KeyWitness: decentralised web authentication. Websites proved by their own key and independent witnesses, not by a certificate authority.">
 <style>
   :root { --ink:#14201b; --muted:#5b6b63; --line:#dfe7e3; --accent:#0b7a55; --bg:#fbfcfb; --card:#fff; }
   @media (prefers-color-scheme: dark) { :root { --ink:#e4ece8; --muted:#9db0a6; --line:#2a3631; --accent:#2fd39a; --bg:#0f1412; --card:#151c19; } }
@@ -32,75 +32,81 @@
 <body>
 <main>
   <h1>This site proves who it is without trusting a certificate authority</h1>
-  <p class="lede">Ordinary browsers see a normal Let's Encrypt certificate here. An AegisMesh browser ignores what the
-  certificate authority says and checks something stronger: is the key in this connection the one this site's identity
-  authorised, as confirmed by independent witnesses in a public log? If someone obtains a valid certificate for this
-  name, or hijacks its DNS, the AegisMesh browser refuses the connection.</p>
+  <p class="lede"><b>KeyWitness</b> is decentralised web authentication. The site owner holds its identity, and independent
+  witnesses confirm it in a public log. No single certificate authority decides. Ordinary browsers see a normal
+  Let's Encrypt certificate here. A KeyWitness browser checks something stronger: is the key in this connection one
+  this site's identity authorised? If someone obtains a valid certificate for this name, or hijacks its DNS, the
+  connection is refused.</p>
+
+  <h2>Try it in one minute</h2>
+  <ol>
+    <li><b>Firefox</b> (Windows, macOS, Linux): <a href="/downloads/keywitness-firefox.xpi"><b>Install the KeyWitness add-on</b></a>.
+      Firefox asks once; it is signed by Mozilla.</li>
+    <li>Reload this page. The shield in the toolbar turns <span class="ok">green</span>; click it to see the identity and witnesses.</li>
+    <li>Now try to fool it: open <a href="https://keywitness.clm.mt:4443/">https://keywitness.clm.mt:4443</a>, a deliberate impostor
+      with a perfectly valid Let's Encrypt certificate but a key this site never authorised. Ordinary browsers show it with a
+      normal lock. KeyWitness refuses it.</li>
+  </ol>
+  <p style="font-size:.95rem;color:var(--muted)">Every other site works exactly as before: the add-on only acts on sites
+  that publish a KeyWitness identity.</p>
 
   <h2>Live proof for this site</h2>
   <div class="card"><dl id="facts"><dt>Status</dt><dd id="st">loading…</dd></dl></div>
-  <p style="font-size:.9rem;color:var(--muted)">From <a href="/.well-known/aegismesh.json">/.well-known/aegismesh.json</a>.
-  Browsers verify the signed binary proof at <code>/.well-known/aegismesh</code>, not this summary.</p>
+  <p style="font-size:.9rem;color:var(--muted)">From <a href="/.well-known/keywitness.json">/.well-known/keywitness.json</a>.
+  Browsers verify the signed binary proof at <code>/.well-known/keywitness</code>, not this summary.</p>
 
-  <h2>Try it</h2>
-  <p>Install an AegisMesh browser and open <b>https://aegis-demo.clm.mt</b>. A green shield in the tab or address bar
-  means the site's key was verified against its identity, and the certificate authority was not relied on.</p>
+  <h2>Other ways to try it</h2>
   <table>
-    <tr><th>Platform</th><th>Download</th><th>Based on</th></tr>
-    <tr><td><b>Firefox</b> (Windows, macOS, Linux)</td><td><a href="/downloads/aegismesh-firefox-addon.xpi">add-on</a></td><td>Your own Firefox, no new browser. Until Mozilla signs it: open <code>about:debugging</code> → This Firefox → Load Temporary Add-on → pick the file (stays until Firefox restarts)</td></tr>
-    <tr><td>Windows 10/11 (x64)</td><td><a href="/downloads/aegismesh-browser-windows-x64.zip">zip</a></td><td>Min (Chromium)</td></tr>
-    <tr><td>Linux (x64)</td><td><a href="/downloads/aegismesh-browser-linux-x64.tar.gz">tar.gz</a></td><td>Min (Chromium)</td></tr>
-    <tr><td>Linux (arm64)</td><td><a href="/downloads/aegismesh-browser-linux-arm64.tar.gz">tar.gz</a></td><td>Min (Chromium)</td></tr>
-    <tr><td>Android 11+ (arm64)</td><td><a href="/downloads/aegismesh-browser-android-arm64.apk">APK</a></td><td>Fulguris (WebView)</td></tr>
-    <tr><td>macOS</td><td>use the Firefox add-on</td><td></td></tr>
+    <tr><th>Platform</th><th>Download</th><th>What it is</th></tr>
+    <tr><td><b>Firefox</b> (any OS)</td><td><a href="/downloads/keywitness-firefox.xpi">add-on</a></td><td>Recommended. Signed by Mozilla, one click</td></tr>
+    <tr><td>Android 11+ (arm64)</td><td><a href="/downloads/keywitness-browser-android-arm64.apk">APK</a></td><td>KeyWitness browser (based on Fulguris)</td></tr>
+    <tr><td>Windows 10/11 (x64)</td><td><a href="/downloads/keywitness-browser-windows-x64.zip">zip</a></td><td>KeyWitness browser (based on Min)</td></tr>
+    <tr><td>Linux (x64)</td><td><a href="/downloads/keywitness-browser-linux-x64.tar.gz">tar.gz</a></td><td>KeyWitness browser (based on Min)</td></tr>
+    <tr><td>Linux (arm64)</td><td><a href="/downloads/keywitness-browser-linux-arm64.tar.gz">tar.gz</a></td><td>KeyWitness browser (based on Min)</td></tr>
   </table>
   <p>Checksums: <a href="/downloads/SHA256SUMS">SHA256SUMS</a></p>
-  <p><b>Then try to fool it:</b> open <a href="https://aegis-demo.clm.mt:4443/">https://aegis-demo.clm.mt:4443</a>. It is a deliberate
-  impostor for this name with a perfectly valid Let's Encrypt certificate, but a key this site's identity never authorised.
-  An ordinary browser shows it with a normal lock. An AegisMesh browser refuses it.</p>
-  <p class="note">These are unsigned research builds from CLM Labs, so Windows and Android will warn before installing.
-  The browsers apply the AegisMesh check only to sites that publish an AegisMesh identity. Every other site uses the
-  normal certificate checks. On Android, sending forms to AegisMesh sites is not supported yet.</p>
+  <p class="note">The Android and desktop browsers are unsigned research builds from CLM Labs, so Windows and Android warn
+  before installing. On Android, sending forms to KeyWitness sites is not supported yet. The desktop browser checks the
+  key inside the TLS handshake, before anything is sent. The Firefox add-on can only see the certificate after the
+  server has answered, so it blocks the page but not the request (see <a href="https://github.com/clm-mt/keywitness/blob/main/RISKS.md">RISKS</a>).</p>
 
   <h2 id="research">Test it or research it</h2>
-  <p>Everything is open source: the protocol and tools at <a href="https://github.com/clm-mt/aegismesh">github.com/clm-mt/aegismesh</a> (Apache-2.0), and the browsers at <a href="https://github.com/clm-mt/aegismesh-min">aegismesh-min</a> and <a href="https://github.com/clm-mt/aegismesh-fulguris">aegismesh-fulguris</a>.
-  Start with <a href="https://github.com/clm-mt/aegismesh/blob/main/TESTING.md">TESTING.md</a>: a 2-minute path for users
+  <p>Everything is open source: the protocol and tools at <a href="https://github.com/clm-mt/keywitness">github.com/clm-mt/keywitness</a> (Apache-2.0), and the browsers at <a href="https://github.com/clm-mt/keywitness-min">keywitness-min</a> and <a href="https://github.com/clm-mt/keywitness-fulguris">keywitness-fulguris</a>.
+  Start with <a href="https://github.com/clm-mt/keywitness/blob/main/TESTING.md">TESTING.md</a>: a 2-minute path for users
   and a 10-minute path for researchers (<code>make test</code>, <code>make demo</code>). The trust anchors for this test network
-  are <a href="/trust-public.json">trust-public.json</a>; the current proof in readable form is
-  <a href="/.well-known/aegismesh.json">/.well-known/aegismesh.json</a>. Found a problem or an attack? Open an issue.
-  The path towards a browser standard is in the
-  <a href="https://github.com/clm-mt/aegismesh/blob/main/docs/standardisation/ROADMAP.md">roadmap</a>.</p>
+  are <a href="/trust-public.json">trust-public.json</a>. Found a problem or an attack? Open an issue.
+  Where this is going, from working alongside certificates to no certificate authorities at all, is in the
+  <a href="https://github.com/clm-mt/keywitness/blob/main/docs/standardisation/ROADMAP.md">roadmap</a>.</p>
 
   <h2>What the site owner did</h2>
-  <p>The web server here is a stock nginx with a stock Let's Encrypt certificate, which nginx renews by itself. There is no proxy and no special TLS.
-  Setup works like certbot:</p>
+  <p>The web server here is a stock nginx with a stock Let's Encrypt certificate, which nginx renews by itself. There is
+  no proxy and no special TLS. Setup works like certbot:</p>
   <ol>
-    <li>Create the site's identity once. It prints one DNS TXT record, which goes at <code>_aegismesh.aegis-demo.clm.mt</code>.</li>
-    <li>Run <code>aegis-agent</code> next to the web server. It binds the certificate's key to the identity, binds the new
+    <li>Create the site's identity once. It prints one DNS TXT record for <code>_keywitness.keywitness.clm.mt</code>.</li>
+    <li>Run <code>keywitness-agent</code> next to the web server. It binds the certificate's key to the identity, binds the new
       key whenever the certificate renews, and keeps the proof file fresh.</li>
-    <li>Serve <code>/.well-known/aegismesh</code> as a static file:</li>
+    <li>Serve the proof as a static file and announce it with one header:</li>
   </ol>
-<pre>location = /.well-known/aegismesh {
-    root /var/lib/aegis-agent;
+<pre>add_header KeyWitness "v=1" always;
+location = /.well-known/keywitness {
+    root /var/lib/keywitness-agent;
     default_type application/octet-stream;
     add_header Cache-Control "no-store";
 }</pre>
-  <p>This server also speaks AegisMesh natively. A 20-line add-on for stock nginx (loaded with
-  <code>LD_PRELOAD</code>, no rebuild) means clients that ask for it get the site's bare key with the witness
-  proof inside the TLS handshake, and no certificate at all. Everyone else still gets the certificate. Key
-  exchange is post-quantum hybrid (X25519 + ML-KEM-768) for every client that supports it.</p>
-  <p>Sites that cannot or do not want to use a certificate authority, such as internal services and devices, can
-  have the agent create and renew a self-signed certificate instead. AegisMesh browsers then verify those sites the
-  same way.</p>
+  <p>This server also speaks KeyWitness natively. A small add-on for stock nginx (loaded with <code>LD_PRELOAD</code>,
+  no rebuild) gives clients that ask for it the site's bare key with the witness proof inside the TLS handshake, and no
+  certificate at all. Everyone else still gets the certificate. Key exchange is post-quantum hybrid (X25519 + ML-KEM-768)
+  for every client that supports it.</p>
 
-  <footer>AegisMesh research prototype, CLM Labs. The log, witnesses and controllers for this demo all run on one
-  machine, so their independence is simulated. Nothing here is production security.</footer>
+  <footer>KeyWitness is a research prototype by Marco Grima, CLM Labs. The log, witnesses and
+  controllers for this demo all run on one machine, so their independence is simulated. Nothing here is production
+  security.</footer>
 </main>
 <script>
   const dl = document.getElementById("facts");
   const add = (k, v) => { const dt = document.createElement("dt"); dt.textContent = k;
     const dd = document.createElement("dd"); dd.textContent = v; dl.append(dt, dd); };
-  fetch("/.well-known/aegismesh.json", { cache: "no-store" }).then(r => r.json()).then(j => {
+  fetch("/.well-known/keywitness.json", { cache: "no-store" }).then(r => r.json()).then(j => {
     const age = Math.max(0, Math.round(Date.now() / 1000 - j.checkpoint_time));
     const st = document.getElementById("st"); st.className = "ok"; st.textContent = j.binding + ", " + j.status;
     add("Identity", j.identity);

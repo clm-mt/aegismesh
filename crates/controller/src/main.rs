@@ -1,4 +1,4 @@
-//! AegisMesh identity controller service.
+//! KeyWitness identity controller service.
 //!
 //! A controller holds one controller key. Before approving an event it
 //! independently fetches the identity's full history from the log, replays it
@@ -11,10 +11,10 @@
 //! * authority-changing events require `--allow-authority-changes`
 //!   (in production: out-of-band human approval on a separate device).
 
-use aegis_crypto::SigningKey;
-use aegis_identity::replay;
-use aegis_protocol::api::decode_events;
-use aegis_protocol::*;
+use keywitness_crypto::SigningKey;
+use keywitness_identity::replay;
+use keywitness_protocol::api::decode_events;
+use keywitness_protocol::*;
 use axum::body::Bytes;
 use axum::extract::State;
 use axum::http::{HeaderMap, StatusCode};
@@ -94,7 +94,7 @@ async fn approve(State(app): State<App>, headers: HeaderMap, body: Bytes) -> Res
         return (StatusCode::SERVICE_UNAVAILABLE, "offline").into_response();
     }
     let auth = headers.get("authorization").and_then(|v| v.to_str().ok()).unwrap_or("");
-    let ok_token = aegis_crypto::ct_eq(auth.as_bytes(), format!("Bearer {token}").as_bytes());
+    let ok_token = keywitness_crypto::ct_eq(auth.as_bytes(), format!("Bearer {token}").as_bytes());
     if !ok_token && mode != Mode::Compromised {
         return refuse(&app, StatusCode::UNAUTHORIZED, "operator authentication failed".into());
     }
@@ -220,7 +220,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/healthz", get(|| async { "ok" }))
         .with_state(app);
     let l = tokio::net::TcpListener::bind(&a.listen).await?;
-    tracing::info!("aegis-controller {} listening on {}", a.name, a.listen);
+    tracing::info!("keywitness-controller {} listening on {}", a.name, a.listen);
     axum::serve(l, router).await?;
     Ok(())
 }

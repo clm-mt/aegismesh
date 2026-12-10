@@ -1,4 +1,4 @@
-//! AegisMesh witness service.
+//! KeyWitness witness service.
 //!
 //! Persistence: every accepted batch of entries is appended (length-prefixed)
 //! to `entries.bin` and the last cosigned checkpoint is written to
@@ -6,12 +6,12 @@
 //! replaying `entries.bin` through the same validation code; `last.bin`
 //! restores the time-regression guard.
 
-use aegis_crypto::SigningKey;
-use aegis_protocol::api::AddCheckpoint;
-use aegis_protocol::hexfmt::pk_from_hex;
-use aegis_protocol::*;
-use aegis_transparency::DcvPolicy;
-use aegis_witness::{DnsTxt, Fault, SkipValidation, Witness, WitnessError};
+use keywitness_crypto::SigningKey;
+use keywitness_protocol::api::AddCheckpoint;
+use keywitness_protocol::hexfmt::pk_from_hex;
+use keywitness_protocol::*;
+use keywitness_transparency::DcvPolicy;
+use keywitness_witness::{DnsTxt, Fault, SkipValidation, Witness, WitnessError};
 use axum::body::Bytes;
 use axum::extract::State;
 use axum::http::StatusCode;
@@ -35,7 +35,7 @@ struct Args {
     key_file: String,
     #[arg(long, env = "LOG_KEY")]
     log_key: String,
-    #[arg(long, env = "STATE_DIR", default_value = "/var/lib/aegis")]
+    #[arg(long, env = "STATE_DIR", default_value = "/var/lib/keywitness")]
     state_dir: String,
     /// Enable the /lab/fault endpoint (laboratory only!).
     #[arg(long, env = "LAB_FAULTS", default_value_t = false)]
@@ -143,7 +143,7 @@ async fn attest_domain(State(app): State<App>, body: Bytes) -> Response {
     }
     let g = app.lock().unwrap();
     tracing::info!(domain = d.as_str(), identity = hex::encode(id), "domain control attested");
-    aegis_transparency::sign_domain_attestation(&g.w.key, &d, &id, now()).encode().into_response()
+    keywitness_transparency::sign_domain_attestation(&g.w.key, &d, &id, now()).encode().into_response()
 }
 
 async fn status(State(app): State<App>) -> Response {
@@ -244,7 +244,7 @@ async fn main() -> anyhow::Result<()> {
         .route("/healthz", get(|| async { "ok" }))
         .with_state(app);
     let l = tokio::net::TcpListener::bind(&a.listen).await?;
-    tracing::info!("aegis-witness {} listening on {}", a.name, a.listen);
+    tracing::info!("keywitness-witness {} listening on {}", a.name, a.listen);
     axum::serve(l, router).await?;
     Ok(())
 }

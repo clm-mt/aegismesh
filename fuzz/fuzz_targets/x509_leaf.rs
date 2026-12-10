@@ -1,6 +1,6 @@
 #![no_main]
 //! Certificate reader, key classifier, PEM and base64 decoders: no panics on any input.
-use aegis_protocol::{op_key_kind, x509};
+use keywitness_protocol::{op_key_kind, x509};
 use libfuzzer_sys::fuzz_target;
 
 fuzz_target!(|data: &[u8]| {
