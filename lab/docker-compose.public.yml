@@ -70,7 +70,7 @@ services:
     tmpfs: [/var/cache/nginx, /var/run, /tmp]
     networks: [edge]
     restart: unless-stopped
-    ports: ["10.20.10.217:443:443"]
+    ports: ["10.20.10.217:443:443", "10.20.10.217:4443:4443"]   # 4443: deliberate impostor for testers
     volumes:
       - ./public-web/conf:/etc/nginx/conf.d:ro
       - ./public-secrets/tls:/etc/tls:ro

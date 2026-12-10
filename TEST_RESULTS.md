@@ -172,3 +172,10 @@ Reproduce: `cd fuzz && cargo +nightly fuzz run -O <target> corpus/<target> -- -m
 - Live: Let's Encrypt (YE2) issued within seconds of recreating `web`; agent (`CERT=/srv/acme`) bound new ECDSA-P256 key `cee4dc27…` in 1.9 s and retired `f7821d3c…`; state_seq 49, 4/4 cosignatures.
 - `aegis-verify` (cert from the wire + live proof): ok, 4 witnesses. `aegis-client` raw-key path to 130.61.140.32: TLS 1.3, 4/4, trust_basis learned. curl WebPKI: 200, verify 0.
 - `cargo test --release --workspace`: 83 passed, 0 failed.
+
+## Open for testing (2026-12-10)
+- Public repository https://github.com/clm-mt/aegismesh (clean snapshot; private vulnerability reporting on). A fresh snapshot built from scratch passed `make test`: 83 passed, 0 failed.
+- Deliberate impostor live at https://aegis-demo.clm.mt:4443: Let's Encrypt (YE1) certificate, key `fcd05e26…` (real key `cee4dc27…`). curl WebPKI: 200. `aegis-verify` (cert + live proof, webpki_ok=true): `UnauthorisedKey`. `aegis-client` raw-key path: `UnauthorisedKey`. Live proof still lists 1 authorised key (`cee4dc27…`).
+- **Bug found with it (Fulguris/Android):** `intercept()` ignored non-443 ports, so a CA-valid impostor on another port would have loaded with CA validation only. Fixed: every port of an AegisMesh name is checked; verdicts keyed by origin. Min (desktop) was not affected (Chromium's verify callback covers every port). Device confirmation pending.
+- **Android green lock:** the toolbar colour filter overrode the green tint; fixed (the AegisMesh dialog already opened, so verification itself was working).
+- Incident: while adding the impostor, port 8443 collided with another service on the host; the demo was down ~2 min and an NSG rule for 8443 existed for ~3 min before removal. Impostor moved to 4443 (verified free).

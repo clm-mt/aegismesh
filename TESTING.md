@@ -9,7 +9,10 @@ are the most useful contribution: open an issue (security issues: see SECURITY.m
 2. Open https://aegis-demo.clm.mt in it.
    - Desktop (Min): a green shield next to the address.
    - Android (Fulguris): the lock turns green; tap it to see the identity, witnesses and key.
-3. That is all. Sites without AegisMesh behave exactly as before.
+3. Now open https://aegis-demo.clm.mt:4443, a deliberate impostor: same name, a perfectly valid
+   Let's Encrypt certificate, but a key the site's identity never authorised. An ordinary browser
+   shows it with a normal lock. An AegisMesh browser must **refuse** it. If it doesn't, open an issue.
+4. That is all. Sites without AegisMesh behave exactly as before.
 
 What "verified" means: the key this site used is the one its public, witness-confirmed identity
 currently authorises. After your first visit the browser no longer relies on certificate
@@ -29,6 +32,7 @@ Check the live site from the command line:
 cargo run --release -p aegis-client --bin aegis-client -- \
   --connect aegis-demo.clm.mt:443 --sni aegis-demo.clm.mt --trust lab/trust-public.json
 ```
+Same command with `--connect aegis-demo.clm.mt:4443` must fail with `UnauthorisedKey`.
 `curl https://aegis-demo.clm.mt/.well-known/aegismesh.json` shows the current proof in readable form.
 
 Fuzzing: `cd fuzz && cargo +nightly fuzz run -O verify_cert` (see TEST_RESULTS.md).

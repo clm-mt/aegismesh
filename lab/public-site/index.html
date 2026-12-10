@@ -54,6 +54,9 @@
     <tr><td>macOS</td><td>not yet</td><td>needs a Mac build machine</td></tr>
   </table>
   <p>Checksums: <a href="/downloads/SHA256SUMS">SHA256SUMS</a></p>
+  <p><b>Then try to fool it:</b> open <a href="https://aegis-demo.clm.mt:4443/">https://aegis-demo.clm.mt:4443</a>. It is a deliberate
+  impostor for this name with a perfectly valid Let's Encrypt certificate, but a key this site's identity never authorised.
+  An ordinary browser shows it with a normal lock. An AegisMesh browser refuses it.</p>
   <p class="note">These are unsigned research builds from CLM Labs, so Windows and Android will warn before installing.
   The browsers apply the AegisMesh check only to sites that publish an AegisMesh identity. Every other site uses the
   normal certificate checks. On Android, sending forms to AegisMesh sites is not supported yet.</p>

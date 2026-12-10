@@ -34,7 +34,7 @@ remembered from a single bad response, and first contact still needs the normal 
 - `TESTING.md`: 2-minute tester path and 10-minute researcher path. **Done 2026-12-10.**
 - Green lock on Android fixed (toolbar colour filter overrode it). **Done 2026-12-10.**
 - Public read-only log endpoints (checkpoints, inclusion proofs, identity state) so anyone can monitor.
-- A deliberate impostor page (valid CA certificate, wrong key) that AegisMesh browsers refuse.
+- A deliberate impostor page (valid CA certificate, wrong key) that AegisMesh browsers refuse. **Done 2026-12-10:** https://aegis-demo.clm.mt:4443
 - Published test vectors (valid/invalid evidence bundles + expected verdicts) generated from the test suite.
 - Exit: at least 3 people outside CLM have run it and filed issues.
 
