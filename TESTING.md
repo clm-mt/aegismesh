@@ -38,6 +38,16 @@ cargo run --release -p keywitness-client --bin keywitness-client -- \
 Same command with `--connect keywitness.clm.mt:4443` must fail with `UnauthorisedKey`.
 `curl https://keywitness.clm.mt/.well-known/keywitness.json` shows the current proof in readable form.
 
+Watch the public log yourself (it is read-only at `https://keywitness.clm.mt/log/v0/...`):
+```bash
+cargo run --release -p keywitness-recovery --bin keywitness-monitor -- \
+  --log https://keywitness.clm.mt/log --trust lab/trust-public.json --state seen.json
+```
+It checks the log signature and witness quorum, replays every entry with the witnesses' rules, and with
+`--state` alarms (exit 2) if the log ever rewrites what you saw before. Run it from cron to be a monitor.
+
+Write your own verifier: `test-vectors/v0/vectors.json` has 12 cases (inputs + expected verdicts), no network needed.
+
 Firefox add-on: `WASI_SDK=/path/to/wasi-sdk scripts/build-firefox-addon.sh`, then
 `scripts/test-firefox-addon.py` (headless Firefox + geckodriver + selenium) checks real site verified, impostor refused.
 
@@ -54,6 +64,7 @@ Fuzzing: `cd fuzz && cargo +nightly fuzz run -O verify_cert` (see TEST_RESULTS.m
 | Formal models | formal/ (TLA+, ProVerif) |
 | How browsers use it | docs/browser-integration/CERTIFICATE-KEY-MODE.md; browser sources: [keywitness-min](https://github.com/clm-mt/keywitness-min) (desktop), [keywitness-fulguris](https://github.com/clm-mt/keywitness-fulguris) (Android) |
 | Run it on your own server | deploy/README.md |
+| Test vectors for another implementation | test-vectors/README.md |
 | Where it is going | docs/standardisation/ROADMAP.md |
 
 ## Honest limits today

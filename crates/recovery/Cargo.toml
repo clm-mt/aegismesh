@@ -9,7 +9,13 @@ license.workspace = true
 name = "keywitness-recovery"
 path = "src/main.rs"
 
+[[bin]]
+name = "keywitness-monitor"
+path = "src/bin/keywitness-monitor.rs"
+
 [dependencies]
+keywitness-transparency.workspace = true
+serde.workspace = true
 rustls.workspace = true
 keywitness-crypto.workspace = true
 keywitness-protocol.workspace = true
@@ -18,4 +24,4 @@ serde_json.workspace = true
 anyhow.workspace = true
 hex.workspace = true
 clap.workspace = true
-reqwest = { workspace = true, features = ["blocking"] }
+reqwest = { workspace = true, features = ["blocking", "rustls-tls-native-roots-no-provider"] }

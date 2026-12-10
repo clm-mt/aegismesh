@@ -1,0 +1,10 @@
+# Add inside your site block, e.g. `example.org { ... }`.
+header KeyWitness "v=1"
+handle /.well-known/keywitness* {
+    root * /var/lib/keywitness-agent
+    header Cache-Control "no-store"
+    file_server
+}
+# Caddy keeps certificates under its own data directory (0700). Let the agent read them:
+#   setfacl -R -m u:keywitness-agent:rX /var/lib/caddy/.local/share/caddy/certificates
+# and set CERT to .../certificates/<issuer>/<domain>/<domain>.crt

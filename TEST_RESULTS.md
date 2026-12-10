@@ -187,3 +187,31 @@ Reproduce: `cd fuzz && cargo +nightly fuzz run -O <target> corpus/<target> -- -m
 - Header-only discovery (built-in list emptied): same 4 PASS.
 - `cargo test --release --workspace`: 83 passed, 0 failed.
 - Not tested: interactive (non-headless) Firefox UI; Windows/macOS Firefox.
+
+## Public log monitoring and test vectors (2026-12-10, G1)
+
+| Check | Result |
+|---|---|
+| `keywitness-monitor` against https://keywitness.clm.mt/log | ok: size 2, 4/4 cosignatures (quorum 3), replay reproduces roots, identity e7dd0962… with key 7865078d… |
+| Same, with the remembered root altered (simulated rewritten history) | exit 2, "history rewritten" |
+| Public API: POST, `/v0/submit`, `/v0/status` | 403 / 404 / 404 (only the 5 read endpoints are exposed) |
+| M01–M08 (`tests/adversarial/monitor.rs`): honest log; short quorum; withheld entries; tampered entry; fork cosigned by a colluding quorum (caught with memory); shrink; identity without domain proof cosigned by a colluding quorum; uncheckpointed entries ignored | 8/8 pass |
+| Test vectors (`test-vectors/v0/vectors.json`, 12 cases) replayed by the reference verifier | 1/1 pass |
+| Full workspace | 92/92 |
+
+Limit: a fork shown only to one monitor and never to anyone else is detected only if monitors compare
+notes (gossip) or the witnesses are independent; witness independence is still simulated here.
+Incident: a regex quoting error in the new nginx location made nginx restart-loop; the site was down ~1–2 min (fixed, config now tested offline before restart).
+
+## Self-serve onboarding (2026-12-10, G3)
+
+| Check | Result |
+|---|---|
+| `keywitness-agent init --domain onboard-test.keywitness.clm.mt` against the public log | printed the TXT record; witnesses 0 → 2 → 3+ of 3 as DNS propagated; identity 021501df… in the log in ~1 min |
+| Files written | controllers.key (2 keys), genesis.bin, recovery-kit/* all 0600; directories 0700; agent.json (no secrets) |
+| `keywitness-agent --dir … --self-signed … once` (local controller keys, no controller service) | bound ECDSA-P256 key in 0.5 s, 4/4 cosignatures; second run rotated to a new key in 3.0 s and retired the old one |
+| Reference verifier, public trust file | ok with `webpki_ok=true` (first contact); `FirstContactNeedsWebPki` without it (self-signed first visit refused, as designed) |
+| `keywitness-monitor` after onboarding | ok, 2 identities |
+| `.deb` (arm64) in ubuntu:20.04 (glibc 2.31) | installs, creates user + /etc/keywitness 0700, binary runs; clear error before `init` |
+| Bug found: self-signed mode wrote the TLS private key world-readable | fixed (0600, also on replace); regression test C15 |
+| Full workspace | 93/93 |

@@ -46,8 +46,11 @@ identity did not authorise.
 - `TESTING.md`: 2-minute tester path and 10-minute researcher path. **Done 2026-12-10.**
 - Green lock on Android fixed (toolbar colour filter overrode it). **Done 2026-12-10.**
 - Public read-only log endpoints (checkpoints, inclusion proofs, identity state) so anyone can monitor.
+  **Done 2026-12-10:** `https://keywitness.clm.mt/log/v0/{checkpoint,entries,evidence,state,history}` (GET only,
+  rate-limited) and `keywitness-monitor` (full replay + append-only check; tests M01–M08).
 - A deliberate impostor page (valid CA certificate, wrong key) that KeyWitness browsers refuse. **Done 2026-12-10:** https://keywitness.clm.mt:4443
 - Published test vectors (valid/invalid evidence bundles + expected verdicts) generated from the test suite.
+  **Done 2026-12-10:** `test-vectors/v0/vectors.json` (12 cases, replayed by `cargo test --test vectors`).
 - Exit: at least 3 people outside CLM have run it and filed issues.
 
 ### G2: The lowest-friction client (Q1 2027)
@@ -58,13 +61,19 @@ identity did not authorise.
 - **Done 2026-12-10 (prototype):** `browser/firefox/`, 515 KB. The verifier runs inside the add-on as WebAssembly
   (AWS-LC compiled with the WASI SDK), so there is no helper to install. Discovery by built-in list or an
   `KeyWitness: v=1` response header (HSTS-like, no DNS lookups leaking browsing). Tested in Firefox 162 headless.
-  Remaining: Mozilla signing (needs the owner's addons.mozilla.org API key) so it installs with one click.
+  **Signed by Mozilla 2026-12-10** (unlisted): one-click install from https://keywitness.clm.mt/downloads/keywitness-firefox.xpi
 - Exit: an ordinary Firefox user tests it with one install.
 
 ### G3: Self-serve site onboarding (Q1–Q2 2027)
 - `keywitness-agent init <domain>`: creates the identity, prints the one DNS TXT record to add, waits
   for the witness quorum, then runs as today. Rate-limited, test-log only.
 - Packages: Docker image, `.deb`, systemd unit; documented for nginx (ACME module), Caddy, Apache + certbot.
+- **Done 2026-12-10:** `keywitness-agent init --domain <d>` (keys, one TXT record, waits for the witness quorum,
+  saves the config; 2 of 3 controller keys online, offline recovery kit, R-G3-1); public rate-limited submit endpoint
+  on the test log (R-G3-2); `.deb` + tar.gz for Linux x64/arm64 (glibc ≥ 2.31) on the site; hardened systemd unit;
+  nginx / Caddy / Apache snippets; deploy/README.md rewritten as a 4-step guide. Tested live end to end with
+  onboard-test.keywitness.clm.mt. Remaining: Docker image on a public registry, Caddy/Apache tested on real servers,
+  outside sites.
 - Exit: 10 outside sites in the test log without our help.
 
 ### G4: Credible, independent trust (2027)

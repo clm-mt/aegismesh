@@ -336,6 +336,64 @@ impl LogState {
     }
 }
 
+/// What an outside monitor previously verified: the log's size and root at that size.
+#[derive(Debug, Clone, Copy)]
+pub struct SeenCheckpoint {
+    pub size: u64,
+    pub log_root: Digest32,
+}
+
+/// Full outside audit of a log: the published checkpoint verifies under `policy` (log
+/// signature + witness quorum); replaying `entries` with the witnesses' own rules (state
+/// transitions, domain-control attestations by the same witness set and quorum) reproduces
+/// its roots; and, if `seen` is given, the log still extends what was seen before.
+/// Returns the replayed log and the cosignature count, or a description of the misbehaviour.
+pub fn audit_log(
+    policy: &WitnessPolicy,
+    sc: &SignedCheckpoint,
+    entries: &[SignedEvent],
+    seen: Option<SeenCheckpoint>,
+) -> Result<(LogState, u8), String> {
+    let cosigs = verify_signed_checkpoint(sc, policy).map_err(|e| format!("published checkpoint does not verify: {e:?}"))?;
+    let cp = &sc.checkpoint;
+    if (entries.len() as u64) < cp.size {
+        return Err(format!("log serves {} entries but its checkpoint commits to {}", entries.len(), cp.size));
+    }
+    if let Some(s) = seen {
+        if cp.size < s.size {
+            return Err(format!("log shrank: saw size {} before, now {}", s.size, cp.size));
+        }
+    }
+    let dcv = DcvPolicy { witnesses: policy.witnesses.clone(), quorum: policy.quorum };
+    let mut log = LogState::new(&cp.origin);
+    let check_seen = |log: &LogState| match seen {
+        Some(s) if log.size() == s.size && !ct_eq(&log.log_root(), &s.log_root) => {
+            Err(format!("history rewritten: the first {} entries no longer match the root seen before", s.size))
+        }
+        _ => Ok(()),
+    };
+    for (i, se) in entries.iter().take(cp.size as usize).enumerate() {
+        check_seen(&log)?;
+        let domain = match &se.event.body {
+            EventBody::Genesis { domain, .. } => Some(domain.clone()),
+            EventBody::BindFinalize => log.records.get(&se.event.identity).map(|r| r.state.domain.clone()),
+            _ => None,
+        };
+        match domain {
+            Some(d) => verify_dcv(&dcv, &d, se).map(|_| ()),
+            None if se.dcv.is_empty() => Ok(()),
+            None => Err("unexpected attestations".into()),
+        }
+        .map_err(|e| format!("entry {i}: domain control not proven: {e}"))?;
+        log.append(se.clone()).map_err(|e| format!("entry {i} ({}): invalid: {e}", se.event.body.name()))?;
+    }
+    check_seen(&log)?;
+    if !log.matches(cp) {
+        return Err("replaying the entries does not reproduce the checkpoint's roots".into());
+    }
+    Ok((log, cosigs))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

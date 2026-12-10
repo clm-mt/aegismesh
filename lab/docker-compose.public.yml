@@ -27,6 +27,7 @@ services:
       WITNESS_URLS: http://witness-1:8000,http://witness-2:8000,http://witness-3:8000,http://witness-4:8000
       BOOTSTRAP_FILE: /secrets/genesis.bin
       INTERVAL_SECS: "3"
+    networks: [core, logread]   # logread: nginx proxies the public read-only API (GET only)
     volumes: ["./public-secrets:/secrets:ro", "log-data:/var/lib/keywitness"]
 
   witness-1: &witness
@@ -68,7 +69,7 @@ services:
     image: keywitness-nginx:dev
     read_only: true
     tmpfs: [/var/cache/nginx, /var/run, /tmp]
-    networks: [edge]
+    networks: [edge, logread]
     restart: unless-stopped
     ports: ["10.20.10.217:443:443", "10.20.10.217:4443:4443"]   # 4443: deliberate impostor for testers
     volumes:
@@ -98,5 +99,7 @@ networks:
     internal: true
   edge: {}
   egress: {}
+  logread:
+    internal: true
 
 volumes: { log-data: {}, w1-data: {}, w2-data: {}, w3-data: {}, w4-data: {}, proof: {}, acme: {} }

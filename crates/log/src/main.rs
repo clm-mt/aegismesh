@@ -230,10 +230,14 @@ struct From {
     from: Option<u64>,
 }
 
+const ENTRIES_PAGE: usize = 1000;
+
 async fn entries(State(app): State<App>, Query(q): Query<From>) -> Response {
     let g = app.inner.lock().unwrap();
+    // Paged (public endpoint): at most ENTRIES_PAGE entries per request.
     let from = q.from.unwrap_or(0).min(g.working.size()) as usize;
-    encode_events(&g.working.entries[from..]).into_response()
+    let to = (from + ENTRIES_PAGE).min(g.working.entries.len());
+    encode_events(&g.working.entries[from..to]).into_response()
 }
 
 async fn status(State(app): State<App>) -> Response {

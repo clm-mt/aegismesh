@@ -1,25 +1,72 @@
-# Adding KeyWitness to an existing site
+# Adding KeyWitness to your site (self-serve, about 10 minutes)
 
-Works the way certbot does. Keep your web server and certificate.
+Keep your web server and your certificate. KeyWitness adds one DNS record, one small service and
+two lines of web server configuration. Uses the public KeyWitness **test** log (research prototype,
+not audited; its witnesses are run by one organisation today).
 
-1. **Identity** (once): create it with your controllers and add the printed DNS record
-   `_keywitness.<domain> TXT "keywitness1 id=<hex>"`.
-2. **Allow your certificate's key type** (once, needs controller approval):
-   `keywitness-agent policy --allow ed25519,ml-dsa-65,ecdsa-p256 --max-key-days 90`
-3. **Agent**: install `keywitness-agent`, fill `/etc/keywitness-agent.env`, install `keywitness-agent.service`.
-   It binds your certificate's key, binds the new key on renewal, retires old keys, and refreshes
-   the proof every 30 s. For no CA at all, add `SELF_SIGNED=true`, `KEY=...` and
-   `RELOAD_CMD="nginx -s reload"`.
-4. **nginx**: include `nginx-keywitness.conf` in the TLS server block.
-5. **Optional, native raw-key mode (stage 3)**: build the shim with
-   `gcc -O2 -shared -fPIC -o /usr/lib/keywitness_shim.so lab/rpk-shim/rpk_shim.c -lssl` against the
-   OpenSSL your nginx uses (≥ 3.2; ≥ 3.5 for ML-KEM), then run nginx with
-   `Environment=LD_PRELOAD=/usr/lib/keywitness_shim.so` and `KEYWITNESS_PROOF=/var/lib/keywitness-agent/.well-known/keywitness`
-   (systemd drop-in). Raw-key clients then get the bare key and the proof inside the handshake;
-   everyone else still gets your certificate. Container form: `lab/rpk-shim/Dockerfile`.
+## 1. Install the agent
 
-Limits: today the log, witnesses and controllers of the demo are private to the lab host, so
-outside sites cannot register yet (see NEXT.md). Research prototype; not audited.
+Debian/Ubuntu (glibc ≥ 2.31):
+
+    curl -LO https://keywitness.clm.mt/downloads/keywitness-agent_0.1.0_amd64.deb   # or _arm64.deb
+    sudo apt install ./keywitness-agent_0.1.0_amd64.deb
+
+Other Linux: unpack `keywitness-agent-0.1.0-linux-x64.tar.gz` (or `-arm64`), then
+`sudo install -m755 keywitness-agent /usr/bin/`, `sudo useradd --system --shell /usr/sbin/nologin keywitness-agent`,
+`sudo install -d -m700 -o keywitness-agent /etc/keywitness`, copy `keywitness-agent.service` to
+`/etc/systemd/system/` and `keywitness-agent.env.example` to `/etc/keywitness-agent.env`.
+
+## 2. Create the site's identity (once)
+
+    sudo -u keywitness-agent keywitness-agent init --domain example.org
+
+It prints one DNS record; add it at your DNS provider:
+
+    _keywitness.example.org.  TXT  "keywitness1 id=<64 hex characters>"
+
+`init` waits until a quorum of witnesses sees the record (usually 1–5 minutes; add it within 50 minutes),
+then the identity is in the public log. **Then copy `/etc/keywitness/recovery-kit/` to offline
+storage and delete it from the server**: it holds the third controller key and the recovery keys.
+
+What stays on the server: two of the three controller keys (enough to bind your renewed certificate
+keys automatically). Someone who takes over the server can bind keys for your domain, as they could
+already use your TLS key today; every change is public in the log, and the recovery kit takes the
+identity back (7-day delay). See RISKS.md (R-G3-1).
+
+## 3. Point the agent at your certificate and start it
+
+Edit `/etc/keywitness-agent.env`:
+
+    CERT=/etc/letsencrypt/live/example.org/fullchain.pem    # certbot; or nginx ACME module state_path
+    WEBROOT=/var/lib/keywitness-agent
+
+    sudo systemctl enable --now keywitness-agent
+
+It binds your certificate's key, binds the new key on every renewal, retires old keys, and refreshes
+the proof every 30 s. It reads only the certificate, never the private key.
+
+## 4. Serve the proof and announce KeyWitness
+
+| Server | Snippet |
+|---|---|
+| nginx | `nginx-keywitness.conf` inside the site's `server { listen 443 ssl; ... }` |
+| Caddy | `Caddyfile.keywitness` inside the site block |
+| Apache | `apache-keywitness.conf` inside the `<VirtualHost *:443>` |
+
+(The .deb puts them in `/usr/share/doc/keywitness-agent/`.) Check:
+
+    curl -sI https://example.org/ | grep -i keywitness          # keywitness: v=1
+    curl -s https://example.org/.well-known/keywitness.json     # "witness_cosignatures": 4
+
+Then open the site in Firefox with the KeyWitness add-on (https://keywitness.clm.mt): the button turns green.
+Anyone can audit the log with `keywitness-monitor` (TESTING.md).
+
+## No CA at all
+
+`SELF_SIGNED=true`, `KEY=/var/lib/keywitness-agent-tls/key.pem` (written 0600), `CERT=/var/lib/keywitness-agent-tls/cert.pem`,
+`RELOAD_CMD="systemctl reload nginx"`: the agent creates and renews a self-signed P-256 certificate.
+Ordinary browsers warn; KeyWitness clients accept it only for domains they already know (a first
+visit also needs an ordinary CA check, ADR-0013), so this suits internal services and devices.
 
 ## No certbot at all: nginx renews by itself (nginx ≥ 1.29 with `ngx_http_acme_module`)
 
@@ -46,8 +93,22 @@ server {
     ssl_certificate     $acme_certificate;
     ssl_certificate_key $acme_certificate_key;
     ssl_certificate_cache max=4;
-    location = /.well-known/keywitness { root /var/lib/keywitness-agent; }
+    include /usr/share/doc/keywitness-agent/nginx-keywitness.conf;
 }
 ```
 
-Agent: `CERT=/var/lib/nginx/acme`. Live at keywitness.clm.mt since 2026-12-10 (lab/public-web/conf).
+Agent: `CERT=/var/lib/nginx/acme` (make it readable: `setfacl -m u:keywitness-agent:rx /var/lib/nginx/acme`).
+Live at keywitness.clm.mt since 2026-12-10 (lab/public-web/conf).
+
+## Optional: native raw-key mode (stage 3)
+
+Build the shim with `gcc -O2 -shared -fPIC -o /usr/lib/keywitness_shim.so lab/rpk-shim/rpk_shim.c -lssl`
+against the OpenSSL your nginx uses (≥ 3.2; ≥ 3.5 for ML-KEM), then run nginx with
+`Environment=LD_PRELOAD=/usr/lib/keywitness_shim.so` and
+`KEYWITNESS_PROOF=/var/lib/keywitness-agent/.well-known/keywitness` (systemd drop-in). Raw-key clients
+then get the bare key and the proof inside the handshake; everyone else still gets your certificate.
+
+## Running your own controllers or log
+
+The lab (`make demo`, `lab/docker-compose.yml`) runs separate controller services
+(`CONTROLLER_URLS`, `TOKEN_FILE`) and its own log and witnesses; `LOG_URL` points the agent elsewhere.

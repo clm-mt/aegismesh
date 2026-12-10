@@ -1,7 +1,7 @@
 SHELL := /bin/bash
 CARGO ?= $(HOME)/.cargo/bin/cargo
 DC := docker compose -f lab/docker-compose.yml
-BINS := keywitness-log keywitness-witness keywitness-controller keywitness-server keywitness-agent keywitness-client keywitness-recovery keywitness-gateway keywitness-verify
+BINS := keywitness-log keywitness-witness keywitness-controller keywitness-server keywitness-agent keywitness-client keywitness-recovery keywitness-gateway keywitness-verify keywitness-monitor
 
 .PHONY: setup build test attack-test lab-up lab-down demo browser-demo benchmark sim formal clean-lab
 setup:            ## toolchain check

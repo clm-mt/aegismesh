@@ -78,11 +78,24 @@
   Where this is going, from working alongside certificates to no certificate authorities at all, is in the
   <a href="https://github.com/clm-mt/keywitness/blob/main/docs/standardisation/ROADMAP.md">roadmap</a>.</p>
 
+  <h2 id="your-site">Add KeyWitness to your own site</h2>
+  <p>Keep your web server and certificate. On Debian or Ubuntu:</p>
+<pre>curl -LO https://keywitness.clm.mt/downloads/keywitness-agent_0.1.0_amd64.deb   # or _arm64.deb
+sudo apt install ./keywitness-agent_0.1.0_amd64.deb
+sudo -u keywitness-agent keywitness-agent init --domain example.org</pre>
+  <p><code>init</code> prints one DNS record to add, waits until the witnesses see it, and tells you the two remaining
+  steps: set your certificate path and start the service, then add the header and proof location to nginx, Caddy or
+  Apache. Full guide: <a href="https://github.com/clm-mt/keywitness/blob/main/deploy/README.md">deploy/README.md</a>.
+  Other Linux: <a href="/downloads/keywitness-agent-0.1.0-linux-x64.tar.gz">x64</a> /
+  <a href="/downloads/keywitness-agent-0.1.0-linux-arm64.tar.gz">arm64</a> tar.gz.
+  Sites join the public <b>test</b> log, which anyone can audit (<code>keywitness-monitor</code>, read API at
+  <code>/log/v0/checkpoint</code>). Research prototype; not audited.</p>
+
   <h2>What the site owner did</h2>
   <p>The web server here is a stock nginx with a stock Let's Encrypt certificate, which nginx renews by itself. There is
   no proxy and no special TLS. Setup works like certbot:</p>
   <ol>
-    <li>Create the site's identity once. It prints one DNS TXT record for <code>_keywitness.keywitness.clm.mt</code>.</li>
+    <li>Create the site's identity once (<code>keywitness-agent init</code>). It prints one DNS TXT record for <code>_keywitness.keywitness.clm.mt</code>.</li>
     <li>Run <code>keywitness-agent</code> next to the web server. It binds the certificate's key to the identity, binds the new
       key whenever the certificate renews, and keeps the proof file fresh.</li>
     <li>Serve the proof as a static file and announce it with one header:</li>

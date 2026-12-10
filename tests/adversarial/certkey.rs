@@ -270,3 +270,21 @@ fn c14_first_contact_needs_webpki_and_learns_nothing_when_refused() {
     pinned.first_contact_requires_webpki = true;
     assert!(verify_certificate(&pinned, &Mutex::new(SeenStore::open(None)), DOMAIN, &der, &ev, lab.now, false).is_ok());
 }
+
+/// C15 (regression, 2026-12-10): the agent's self-signed mode wrote the TLS private key with the
+/// default (world-readable) mode. Private keys are now created 0600, also when replacing a file.
+#[cfg(unix)]
+#[test]
+fn c15_agent_private_key_files_are_owner_only() {
+    use std::os::unix::fs::PermissionsExt;
+    let d = std::env::temp_dir().join(format!("kw-c15-{}", std::process::id()));
+    let p = d.join("tls/key.pem");
+    keywitness_server::ops::atomic_write_private(&p, b"first").unwrap();
+    assert_eq!(std::fs::metadata(&p).unwrap().permissions().mode() & 0o777, 0o600);
+    // Replacing an existing (even world-readable) file keeps it private.
+    std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o644)).unwrap();
+    keywitness_server::ops::atomic_write_private(&p, b"second").unwrap();
+    assert_eq!(std::fs::metadata(&p).unwrap().permissions().mode() & 0o777, 0o600);
+    assert_eq!(std::fs::read(&p).unwrap(), b"second");
+    std::fs::remove_dir_all(&d).unwrap();
+}

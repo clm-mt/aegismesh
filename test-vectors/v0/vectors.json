@@ -1,0 +1,214 @@
+{
+  "cases": [
+    {
+      "description": "The certificate's key is authorised by the pinned identity.",
+      "expected": {
+        "identity": "1a02094273a6ad671a8d9347e8066b68cef22d6e4005e6d06602baa946ee888f",
+        "ok": true,
+        "trust_basis": "pinned",
+        "witnesses": 4
+      },
+      "input": {
+        "cert": "MIIBZzCCAQ2gAwIBAgIUN7vPaTBVv73VgYOZ0za0C9xk6VwwCgYIKoZIzj0EAwIwITEfMB0GA1UEAwwWcmNnZW4gc2VsZiBzaWduZWQgY2VydDAeFw0zMDAzMTcxNjQ2NDBaFw0zMDA1MTYxNzQ2NDBaMCExHzAdBgNVBAMMFnJjZ2VuIHNlbGYgc2lnbmVkIGNlcnQwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAQNgCU8TTjufx9dKuX63S9lEpSCbD7bEyzqnrq099pwMeFZjyGfMS9S+6OKIT31kznkJ4A0Orve0BC+YMmaNLl0oyMwITAfBgNVHREEGDAWghRzaG9wLmtleXdpdG5lc3MudGVzdDAKBggqhkjOPQQDAgNIADBFAiBk61/nfhlu0kLt0GlDd8mzasRUhuxiCIcZia6JiSKqGgIhANy0s0vFzDnSU/KPmj3aINTkUWqE/YrfkOkKHQTMgILT",
+        "evidence": "S1dJVAAaAglCc6atZxqNk0foBmtozvItbkAF5tBmArqpRu6IjxRzaG9wLmtleXdpdG5lc3MudGVzdAAAAAAAAAAEkYPFclKx+GgasaRr4HIKzUwxY2/Wpwfv3Kvp0sR+42UAAAAAcT+zAAADGwfwAvsJqnAQnCkyWK7jw8v8mA7G/PpstVS8lR3EacEvyUpFp8CHYgu1qgsq74yry/RTzf/ewBYd8AOxS/kR8dsJeh8SAjWabXoOGC0SkeBltVBDrLnjhE08BAgyPPToAqNtt7d5EbDKC2qRw9K7FmGOUcivdQqqyHcEigwVCCuUGgIJQnOmrWcajZNH6AZraM7yLW5ABebQZgK6qUbuiI8AAAAAAHanAAQABAABAQEBAgEDAAFzWGNEQO5IQtuHBVp/WcVJdqVpHI8L2zDj0LUfgNlHsgEBAAAAAHE/swAAAAAAcY7NAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGWxhYi5rZXl3aXRuZXNzLnRlc3QvbG9nLzAAAAAAAAAABde7wogbZOinlLq8NjRXKB90is12XKk9joBClmf2d35rAAAAAAAAAAFAvlJgZBEfM30NAIVxFvXYqLjJlASalNWQifHXYpd2IwAAAABxP7MAAEBNvCP01MSvd+5YFbA1W5ivzn9Q79I53GJlT+PyIquPlIFjy3kLH9N1AB1Ftw58PQlFyKXJuEy4CE0tIExQwckPAARivwA1BqTCkVMtk8auszKRYhKvnSNSe8/qoXaVWj4i2wAAAABxP7MAAECWdeP59gmelyV+ywwxILJBieK+rF02cYKEQxfaZZS7F9zbp7et5mLsb7F6ivD9DvqfTOj1UuqNpxxgQogtUxECcR9lCoaQmCR0y0zZRx8O2lnr/S85brTE17nlR2uJ4HcAAAAAcT+zAABAHeVe2Z1slvhHRFeTEgQkR8YKO0oxy5rVP1QnZiWWOAQAG4GaQQZAk585R0meVVR1m8zUBqjBiJM6ju99eZrgA0y6QxfRGU4a33QGUeNdaweS36wC5/W9hBf+hokrGW2QAAAAAHE/swAAQEhGtGBb0sjVwNM9Tspze3Zg2NRk1GHNJdEJYuTv3QUPxDX/Y7hNhpi+cBJMmkvI0PubU6IbDXHMO+Cpftz4OA36w4nozZGOyHwu6nq+zhsOSKTiX1Q9SwATNHXS+8mTngAAAABxP7MAAECFItZwEbR7Ki7oFeUehQljnaIZiXp0Sv/ubTXPSdX8L3bb4mh3ulMX8FmQ/JhsedG2dkF0n4drzsfGRZcwrdkH",
+        "host": "shop.keywitness.test",
+        "now": 1900000000,
+        "state": "",
+        "trust_json": "{\"accept_transfers\":true,\"bootstrap\":\"pinned-only\",\"first_contact_requires_webpki\":true,\"log_key\":\"00010020351c1b9d06895ce10223981a4a06483bc73b52b50ce598617311c424317c5291\",\"max_checkpoint_age_secs\":600,\"max_clock_skew_secs\":60,\"origin\":\"lab.keywitness.test/log/0\",\"pins\":[{\"domain\":\"shop.keywitness.test\",\"identity_id\":\"1a02094273a6ad671a8d9347e8066b68cef22d6e4005e6d06602baa946ee888f\"}],\"quorum\":3,\"witnesses\":[\"000100201526416e130595ef4087469278eb9f5b0a618a70fc3638a1a315678670e69877\",\"00010020289ebe62902c95786fd7c7d9af9173fe2fb145fc4f69e4d7de42276ebe694428\",\"00010020089c68126710bdc89bf47e2a29dc8f9ae68dc055def65d2239844280faabcd70\",\"0001002062c1e8b9654908125e1b4dc15f044dad10c26e3c941218642171f97a44c823e1\"]}",
+        "webpki_ok": false
+      },
+      "name": "bound-key-pinned"
+    },
+    {
+      "description": "A different key for the same name (e.g. a mis-issued CA certificate).",
+      "expected": {
+        "error_code": "UnauthorisedKey",
+        "ok": false
+      },
+      "input": {
+        "cert": "MIIBZzCCAQ2gAwIBAgIUcdu1vW7TAOUq0WxwqYWOZCrP2+0wCgYIKoZIzj0EAwIwITEfMB0GA1UEAwwWcmNnZW4gc2VsZiBzaWduZWQgY2VydDAeFw0zMDAzMTcxNjQ2NDBaFw0zMDA1MTYxNzQ2NDBaMCExHzAdBgNVBAMMFnJjZ2VuIHNlbGYgc2lnbmVkIGNlcnQwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAASrSqYPacO9nCMH2gjZVM7GJUIJWxTFShwMqBxyG5pzeh4l9i1ztZebq4lZ/2gJ1NycjkzhiQksBlP1mzz39Z/hoyMwITAfBgNVHREEGDAWghRzaG9wLmtleXdpdG5lc3MudGVzdDAKBggqhkjOPQQDAgNIADBFAiEAxxTQf4UIFhW1tT6JfYkPvjxq/+hTmJTKWG0/0GEJSvsCIDicUyEJDAG0T+T4oDbBQimdev7i7k+0IbkTs4/TjW28",
+        "evidence": "S1dJVAAaAglCc6atZxqNk0foBmtozvItbkAF5tBmArqpRu6IjxRzaG9wLmtleXdpdG5lc3MudGVzdAAAAAAAAAAEkYPFclKx+GgasaRr4HIKzUwxY2/Wpwfv3Kvp0sR+42UAAAAAcT+zAAADGwfwAvsJqnAQnCkyWK7jw8v8mA7G/PpstVS8lR3EacEvyUpFp8CHYgu1qgsq74yry/RTzf/ewBYd8AOxS/kR8dsJeh8SAjWabXoOGC0SkeBltVBDrLnjhE08BAgyPPToAqNtt7d5EbDKC2qRw9K7FmGOUcivdQqqyHcEigwVCCuUGgIJQnOmrWcajZNH6AZraM7yLW5ABebQZgK6qUbuiI8AAAAAAHanAAQABAABAQEBAgEDAAFzWGNEQO5IQtuHBVp/WcVJdqVpHI8L2zDj0LUfgNlHsgEBAAAAAHE/swAAAAAAcY7NAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGWxhYi5rZXl3aXRuZXNzLnRlc3QvbG9nLzAAAAAAAAAABde7wogbZOinlLq8NjRXKB90is12XKk9joBClmf2d35rAAAAAAAAAAFAvlJgZBEfM30NAIVxFvXYqLjJlASalNWQifHXYpd2IwAAAABxP7MAAEBNvCP01MSvd+5YFbA1W5ivzn9Q79I53GJlT+PyIquPlIFjy3kLH9N1AB1Ftw58PQlFyKXJuEy4CE0tIExQwckPAARivwA1BqTCkVMtk8auszKRYhKvnSNSe8/qoXaVWj4i2wAAAABxP7MAAECWdeP59gmelyV+ywwxILJBieK+rF02cYKEQxfaZZS7F9zbp7et5mLsb7F6ivD9DvqfTOj1UuqNpxxgQogtUxECcR9lCoaQmCR0y0zZRx8O2lnr/S85brTE17nlR2uJ4HcAAAAAcT+zAABAHeVe2Z1slvhHRFeTEgQkR8YKO0oxy5rVP1QnZiWWOAQAG4GaQQZAk585R0meVVR1m8zUBqjBiJM6ju99eZrgA0y6QxfRGU4a33QGUeNdaweS36wC5/W9hBf+hokrGW2QAAAAAHE/swAAQEhGtGBb0sjVwNM9Tspze3Zg2NRk1GHNJdEJYuTv3QUPxDX/Y7hNhpi+cBJMmkvI0PubU6IbDXHMO+Cpftz4OA36w4nozZGOyHwu6nq+zhsOSKTiX1Q9SwATNHXS+8mTngAAAABxP7MAAECFItZwEbR7Ki7oFeUehQljnaIZiXp0Sv/ubTXPSdX8L3bb4mh3ulMX8FmQ/JhsedG2dkF0n4drzsfGRZcwrdkH",
+        "host": "shop.keywitness.test",
+        "now": 1900000000,
+        "state": "",
+        "trust_json": "{\"accept_transfers\":true,\"bootstrap\":\"pinned-only\",\"first_contact_requires_webpki\":true,\"log_key\":\"00010020351c1b9d06895ce10223981a4a06483bc73b52b50ce598617311c424317c5291\",\"max_checkpoint_age_secs\":600,\"max_clock_skew_secs\":60,\"origin\":\"lab.keywitness.test/log/0\",\"pins\":[{\"domain\":\"shop.keywitness.test\",\"identity_id\":\"1a02094273a6ad671a8d9347e8066b68cef22d6e4005e6d06602baa946ee888f\"}],\"quorum\":3,\"witnesses\":[\"000100201526416e130595ef4087469278eb9f5b0a618a70fc3638a1a315678670e69877\",\"00010020289ebe62902c95786fd7c7d9af9173fe2fb145fc4f69e4d7de42276ebe694428\",\"00010020089c68126710bdc89bf47e2a29dc8f9ae68dc055def65d2239844280faabcd70\",\"0001002062c1e8b9654908125e1b4dc15f044dad10c26e3c941218642171f97a44c823e1\"]}",
+        "webpki_ok": true
+      },
+      "name": "rogue-key"
+    },
+    {
+      "description": "A key the identity authorised and later revoked.",
+      "expected": {
+        "error_code": "UnauthorisedKey",
+        "ok": false
+      },
+      "input": {
+        "cert": "MIIBpDCCASqgAwIBAgIUDPads1swaL4fxLV8FnE2QmfFU8IwCgYIKoZIzj0EAwMwITEfMB0GA1UEAwwWcmNnZW4gc2VsZiBzaWduZWQgY2VydDAeFw0zMDAzMTcxNjQ2NDBaFw0zMDA1MTYxNzQ2NDBaMCExHzAdBgNVBAMMFnJjZ2VuIHNlbGYgc2lnbmVkIGNlcnQwdjAQBgcqhkjOPQIBBgUrgQQAIgNiAAS/7wZUhlZstfbqgrn3UbA2v5WoKXHXEkSuYthy+w3olM9CCju0/BlkMQFFwLpmhTFqQaTH/bsD1Tju99spGb7Og9RPL8HeM0wxQqZLGqPXfC5oQzFJeNgtELxoeO3HaAyjIzAhMB8GA1UdEQQYMBaCFHNob3Aua2V5d2l0bmVzcy50ZXN0MAoGCCqGSM49BAMDA2gAMGUCMCvaIzxQhNlPkp5AC2+nmkyiQqOXNAFl4X17oRPnuNbEsw9KWBzq8uZ/DVp1rh5CNgIxAK7kkc+gdmtwx75kCBjsBW3fI7pcGSWYCKHNdSyOSEjXBQJV2N+qtjISLgQoQyJuYg==",
+        "evidence": "S1dJVAAaAglCc6atZxqNk0foBmtozvItbkAF5tBmArqpRu6IjxRzaG9wLmtleXdpdG5lc3MudGVzdAAAAAAAAAAEkYPFclKx+GgasaRr4HIKzUwxY2/Wpwfv3Kvp0sR+42UAAAAAcT+zAAADGwfwAvsJqnAQnCkyWK7jw8v8mA7G/PpstVS8lR3EacEvyUpFp8CHYgu1qgsq74yry/RTzf/ewBYd8AOxS/kR8dsJeh8SAjWabXoOGC0SkeBltVBDrLnjhE08BAgyPPToAqNtt7d5EbDKC2qRw9K7FmGOUcivdQqqyHcEigwVCCuUGgIJQnOmrWcajZNH6AZraM7yLW5ABebQZgK6qUbuiI8AAAAAAHanAAQABAABAQEBAgEDAAFzWGNEQO5IQtuHBVp/WcVJdqVpHI8L2zDj0LUfgNlHsgEBAAAAAHE/swAAAAAAcY7NAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGWxhYi5rZXl3aXRuZXNzLnRlc3QvbG9nLzAAAAAAAAAABde7wogbZOinlLq8NjRXKB90is12XKk9joBClmf2d35rAAAAAAAAAAFAvlJgZBEfM30NAIVxFvXYqLjJlASalNWQifHXYpd2IwAAAABxP7MAAEBNvCP01MSvd+5YFbA1W5ivzn9Q79I53GJlT+PyIquPlIFjy3kLH9N1AB1Ftw58PQlFyKXJuEy4CE0tIExQwckPAARivwA1BqTCkVMtk8auszKRYhKvnSNSe8/qoXaVWj4i2wAAAABxP7MAAECWdeP59gmelyV+ywwxILJBieK+rF02cYKEQxfaZZS7F9zbp7et5mLsb7F6ivD9DvqfTOj1UuqNpxxgQogtUxECcR9lCoaQmCR0y0zZRx8O2lnr/S85brTE17nlR2uJ4HcAAAAAcT+zAABAHeVe2Z1slvhHRFeTEgQkR8YKO0oxy5rVP1QnZiWWOAQAG4GaQQZAk585R0meVVR1m8zUBqjBiJM6ju99eZrgA0y6QxfRGU4a33QGUeNdaweS36wC5/W9hBf+hokrGW2QAAAAAHE/swAAQEhGtGBb0sjVwNM9Tspze3Zg2NRk1GHNJdEJYuTv3QUPxDX/Y7hNhpi+cBJMmkvI0PubU6IbDXHMO+Cpftz4OA36w4nozZGOyHwu6nq+zhsOSKTiX1Q9SwATNHXS+8mTngAAAABxP7MAAECFItZwEbR7Ki7oFeUehQljnaIZiXp0Sv/ubTXPSdX8L3bb4mh3ulMX8FmQ/JhsedG2dkF0n4drzsfGRZcwrdkH",
+        "host": "shop.keywitness.test",
+        "now": 1900000000,
+        "state": "",
+        "trust_json": "{\"accept_transfers\":true,\"bootstrap\":\"pinned-only\",\"first_contact_requires_webpki\":true,\"log_key\":\"00010020351c1b9d06895ce10223981a4a06483bc73b52b50ce598617311c424317c5291\",\"max_checkpoint_age_secs\":600,\"max_clock_skew_secs\":60,\"origin\":\"lab.keywitness.test/log/0\",\"pins\":[{\"domain\":\"shop.keywitness.test\",\"identity_id\":\"1a02094273a6ad671a8d9347e8066b68cef22d6e4005e6d06602baa946ee888f\"}],\"quorum\":3,\"witnesses\":[\"000100201526416e130595ef4087469278eb9f5b0a618a70fc3638a1a315678670e69877\",\"00010020289ebe62902c95786fd7c7d9af9173fe2fb145fc4f69e4d7de42276ebe694428\",\"00010020089c68126710bdc89bf47e2a29dc8f9ae68dc055def65d2239844280faabcd70\",\"0001002062c1e8b9654908125e1b4dc15f044dad10c26e3c941218642171f97a44c823e1\"]}",
+        "webpki_ok": false
+      },
+      "name": "revoked-key"
+    },
+    {
+      "description": "Evidence older than max_checkpoint_age_secs (600).",
+      "expected": {
+        "error_code": "StaleCheckpoint",
+        "ok": false
+      },
+      "input": {
+        "cert": "MIIBZzCCAQ2gAwIBAgIUN7vPaTBVv73VgYOZ0za0C9xk6VwwCgYIKoZIzj0EAwIwITEfMB0GA1UEAwwWcmNnZW4gc2VsZiBzaWduZWQgY2VydDAeFw0zMDAzMTcxNjQ2NDBaFw0zMDA1MTYxNzQ2NDBaMCExHzAdBgNVBAMMFnJjZ2VuIHNlbGYgc2lnbmVkIGNlcnQwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAQNgCU8TTjufx9dKuX63S9lEpSCbD7bEyzqnrq099pwMeFZjyGfMS9S+6OKIT31kznkJ4A0Orve0BC+YMmaNLl0oyMwITAfBgNVHREEGDAWghRzaG9wLmtleXdpdG5lc3MudGVzdDAKBggqhkjOPQQDAgNIADBFAiBk61/nfhlu0kLt0GlDd8mzasRUhuxiCIcZia6JiSKqGgIhANy0s0vFzDnSU/KPmj3aINTkUWqE/YrfkOkKHQTMgILT",
+        "evidence": "S1dJVAAaAglCc6atZxqNk0foBmtozvItbkAF5tBmArqpRu6IjxRzaG9wLmtleXdpdG5lc3MudGVzdAAAAAAAAAAEkYPFclKx+GgasaRr4HIKzUwxY2/Wpwfv3Kvp0sR+42UAAAAAcT+zAAADGwfwAvsJqnAQnCkyWK7jw8v8mA7G/PpstVS8lR3EacEvyUpFp8CHYgu1qgsq74yry/RTzf/ewBYd8AOxS/kR8dsJeh8SAjWabXoOGC0SkeBltVBDrLnjhE08BAgyPPToAqNtt7d5EbDKC2qRw9K7FmGOUcivdQqqyHcEigwVCCuUGgIJQnOmrWcajZNH6AZraM7yLW5ABebQZgK6qUbuiI8AAAAAAHanAAQABAABAQEBAgEDAAFzWGNEQO5IQtuHBVp/WcVJdqVpHI8L2zDj0LUfgNlHsgEBAAAAAHE/swAAAAAAcY7NAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGWxhYi5rZXl3aXRuZXNzLnRlc3QvbG9nLzAAAAAAAAAABde7wogbZOinlLq8NjRXKB90is12XKk9joBClmf2d35rAAAAAAAAAAFAvlJgZBEfM30NAIVxFvXYqLjJlASalNWQifHXYpd2IwAAAABxP7MAAEBNvCP01MSvd+5YFbA1W5ivzn9Q79I53GJlT+PyIquPlIFjy3kLH9N1AB1Ftw58PQlFyKXJuEy4CE0tIExQwckPAARivwA1BqTCkVMtk8auszKRYhKvnSNSe8/qoXaVWj4i2wAAAABxP7MAAECWdeP59gmelyV+ywwxILJBieK+rF02cYKEQxfaZZS7F9zbp7et5mLsb7F6ivD9DvqfTOj1UuqNpxxgQogtUxECcR9lCoaQmCR0y0zZRx8O2lnr/S85brTE17nlR2uJ4HcAAAAAcT+zAABAHeVe2Z1slvhHRFeTEgQkR8YKO0oxy5rVP1QnZiWWOAQAG4GaQQZAk585R0meVVR1m8zUBqjBiJM6ju99eZrgA0y6QxfRGU4a33QGUeNdaweS36wC5/W9hBf+hokrGW2QAAAAAHE/swAAQEhGtGBb0sjVwNM9Tspze3Zg2NRk1GHNJdEJYuTv3QUPxDX/Y7hNhpi+cBJMmkvI0PubU6IbDXHMO+Cpftz4OA36w4nozZGOyHwu6nq+zhsOSKTiX1Q9SwATNHXS+8mTngAAAABxP7MAAECFItZwEbR7Ki7oFeUehQljnaIZiXp0Sv/ubTXPSdX8L3bb4mh3ulMX8FmQ/JhsedG2dkF0n4drzsfGRZcwrdkH",
+        "host": "shop.keywitness.test",
+        "now": 1900000601,
+        "state": "",
+        "trust_json": "{\"accept_transfers\":true,\"bootstrap\":\"pinned-only\",\"first_contact_requires_webpki\":true,\"log_key\":\"00010020351c1b9d06895ce10223981a4a06483bc73b52b50ce598617311c424317c5291\",\"max_checkpoint_age_secs\":600,\"max_clock_skew_secs\":60,\"origin\":\"lab.keywitness.test/log/0\",\"pins\":[{\"domain\":\"shop.keywitness.test\",\"identity_id\":\"1a02094273a6ad671a8d9347e8066b68cef22d6e4005e6d06602baa946ee888f\"}],\"quorum\":3,\"witnesses\":[\"000100201526416e130595ef4087469278eb9f5b0a618a70fc3638a1a315678670e69877\",\"00010020289ebe62902c95786fd7c7d9af9173fe2fb145fc4f69e4d7de42276ebe694428\",\"00010020089c68126710bdc89bf47e2a29dc8f9ae68dc055def65d2239844280faabcd70\",\"0001002062c1e8b9654908125e1b4dc15f044dad10c26e3c941218642171f97a44c823e1\"]}",
+        "webpki_ok": false
+      },
+      "name": "stale-evidence"
+    },
+    {
+      "description": "Checkpoint timestamp beyond the allowed clock skew.",
+      "expected": {
+        "error_code": "FutureCheckpoint",
+        "ok": false
+      },
+      "input": {
+        "cert": "MIIBZzCCAQ2gAwIBAgIUN7vPaTBVv73VgYOZ0za0C9xk6VwwCgYIKoZIzj0EAwIwITEfMB0GA1UEAwwWcmNnZW4gc2VsZiBzaWduZWQgY2VydDAeFw0zMDAzMTcxNjQ2NDBaFw0zMDA1MTYxNzQ2NDBaMCExHzAdBgNVBAMMFnJjZ2VuIHNlbGYgc2lnbmVkIGNlcnQwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAQNgCU8TTjufx9dKuX63S9lEpSCbD7bEyzqnrq099pwMeFZjyGfMS9S+6OKIT31kznkJ4A0Orve0BC+YMmaNLl0oyMwITAfBgNVHREEGDAWghRzaG9wLmtleXdpdG5lc3MudGVzdDAKBggqhkjOPQQDAgNIADBFAiBk61/nfhlu0kLt0GlDd8mzasRUhuxiCIcZia6JiSKqGgIhANy0s0vFzDnSU/KPmj3aINTkUWqE/YrfkOkKHQTMgILT",
+        "evidence": "S1dJVAAaAglCc6atZxqNk0foBmtozvItbkAF5tBmArqpRu6IjxRzaG9wLmtleXdpdG5lc3MudGVzdAAAAAAAAAAEkYPFclKx+GgasaRr4HIKzUwxY2/Wpwfv3Kvp0sR+42UAAAAAcT+zAAADGwfwAvsJqnAQnCkyWK7jw8v8mA7G/PpstVS8lR3EacEvyUpFp8CHYgu1qgsq74yry/RTzf/ewBYd8AOxS/kR8dsJeh8SAjWabXoOGC0SkeBltVBDrLnjhE08BAgyPPToAqNtt7d5EbDKC2qRw9K7FmGOUcivdQqqyHcEigwVCCuUGgIJQnOmrWcajZNH6AZraM7yLW5ABebQZgK6qUbuiI8AAAAAAHanAAQABAABAQEBAgEDAAFzWGNEQO5IQtuHBVp/WcVJdqVpHI8L2zDj0LUfgNlHsgEBAAAAAHE/swAAAAAAcY7NAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGWxhYi5rZXl3aXRuZXNzLnRlc3QvbG9nLzAAAAAAAAAABde7wogbZOinlLq8NjRXKB90is12XKk9joBClmf2d35rAAAAAAAAAAFAvlJgZBEfM30NAIVxFvXYqLjJlASalNWQifHXYpd2IwAAAABxP7MAAEBNvCP01MSvd+5YFbA1W5ivzn9Q79I53GJlT+PyIquPlIFjy3kLH9N1AB1Ftw58PQlFyKXJuEy4CE0tIExQwckPAARivwA1BqTCkVMtk8auszKRYhKvnSNSe8/qoXaVWj4i2wAAAABxP7MAAECWdeP59gmelyV+ywwxILJBieK+rF02cYKEQxfaZZS7F9zbp7et5mLsb7F6ivD9DvqfTOj1UuqNpxxgQogtUxECcR9lCoaQmCR0y0zZRx8O2lnr/S85brTE17nlR2uJ4HcAAAAAcT+zAABAHeVe2Z1slvhHRFeTEgQkR8YKO0oxy5rVP1QnZiWWOAQAG4GaQQZAk585R0meVVR1m8zUBqjBiJM6ju99eZrgA0y6QxfRGU4a33QGUeNdaweS36wC5/W9hBf+hokrGW2QAAAAAHE/swAAQEhGtGBb0sjVwNM9Tspze3Zg2NRk1GHNJdEJYuTv3QUPxDX/Y7hNhpi+cBJMmkvI0PubU6IbDXHMO+Cpftz4OA36w4nozZGOyHwu6nq+zhsOSKTiX1Q9SwATNHXS+8mTngAAAABxP7MAAECFItZwEbR7Ki7oFeUehQljnaIZiXp0Sv/ubTXPSdX8L3bb4mh3ulMX8FmQ/JhsedG2dkF0n4drzsfGRZcwrdkH",
+        "host": "shop.keywitness.test",
+        "now": 1899999939,
+        "state": "",
+        "trust_json": "{\"accept_transfers\":true,\"bootstrap\":\"pinned-only\",\"first_contact_requires_webpki\":true,\"log_key\":\"00010020351c1b9d06895ce10223981a4a06483bc73b52b50ce598617311c424317c5291\",\"max_checkpoint_age_secs\":600,\"max_clock_skew_secs\":60,\"origin\":\"lab.keywitness.test/log/0\",\"pins\":[{\"domain\":\"shop.keywitness.test\",\"identity_id\":\"1a02094273a6ad671a8d9347e8066b68cef22d6e4005e6d06602baa946ee888f\"}],\"quorum\":3,\"witnesses\":[\"000100201526416e130595ef4087469278eb9f5b0a618a70fc3638a1a315678670e69877\",\"00010020289ebe62902c95786fd7c7d9af9173fe2fb145fc4f69e4d7de42276ebe694428\",\"00010020089c68126710bdc89bf47e2a29dc8f9ae68dc055def65d2239844280faabcd70\",\"0001002062c1e8b9654908125e1b4dc15f044dad10c26e3c941218642171f97a44c823e1\"]}",
+        "webpki_ok": false
+      },
+      "name": "future-evidence"
+    },
+    {
+      "description": "Checkpoint cosigned by 2 witnesses; quorum is 3.",
+      "expected": {
+        "error_code": "Checkpoint.Quorum",
+        "ok": false
+      },
+      "input": {
+        "cert": "MIIBZzCCAQ2gAwIBAgIUN7vPaTBVv73VgYOZ0za0C9xk6VwwCgYIKoZIzj0EAwIwITEfMB0GA1UEAwwWcmNnZW4gc2VsZiBzaWduZWQgY2VydDAeFw0zMDAzMTcxNjQ2NDBaFw0zMDA1MTYxNzQ2NDBaMCExHzAdBgNVBAMMFnJjZ2VuIHNlbGYgc2lnbmVkIGNlcnQwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAQNgCU8TTjufx9dKuX63S9lEpSCbD7bEyzqnrq099pwMeFZjyGfMS9S+6OKIT31kznkJ4A0Orve0BC+YMmaNLl0oyMwITAfBgNVHREEGDAWghRzaG9wLmtleXdpdG5lc3MudGVzdDAKBggqhkjOPQQDAgNIADBFAiBk61/nfhlu0kLt0GlDd8mzasRUhuxiCIcZia6JiSKqGgIhANy0s0vFzDnSU/KPmj3aINTkUWqE/YrfkOkKHQTMgILT",
+        "evidence": "S1dJVAAaAglCc6atZxqNk0foBmtozvItbkAF5tBmArqpRu6IjxRzaG9wLmtleXdpdG5lc3MudGVzdAAAAAAAAAAEkYPFclKx+GgasaRr4HIKzUwxY2/Wpwfv3Kvp0sR+42UAAAAAcT+zAAADGwfwAvsJqnAQnCkyWK7jw8v8mA7G/PpstVS8lR3EacEvyUpFp8CHYgu1qgsq74yry/RTzf/ewBYd8AOxS/kR8dsJeh8SAjWabXoOGC0SkeBltVBDrLnjhE08BAgyPPToAqNtt7d5EbDKC2qRw9K7FmGOUcivdQqqyHcEigwVCCuUGgIJQnOmrWcajZNH6AZraM7yLW5ABebQZgK6qUbuiI8AAAAAAHanAAQABAABAQEBAgEDAAFzWGNEQO5IQtuHBVp/WcVJdqVpHI8L2zDj0LUfgNlHsgEBAAAAAHE/swAAAAAAcY7NAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGWxhYi5rZXl3aXRuZXNzLnRlc3QvbG9nLzAAAAAAAAAABde7wogbZOinlLq8NjRXKB90is12XKk9joBClmf2d35rAAAAAAAAAAFAvlJgZBEfM30NAIVxFvXYqLjJlASalNWQifHXYpd2IwAAAABxP7MAAEBNvCP01MSvd+5YFbA1W5ivzn9Q79I53GJlT+PyIquPlIFjy3kLH9N1AB1Ftw58PQlFyKXJuEy4CE0tIExQwckPAAJivwA1BqTCkVMtk8auszKRYhKvnSNSe8/qoXaVWj4i2wAAAABxP7MAAECWdeP59gmelyV+ywwxILJBieK+rF02cYKEQxfaZZS7F9zbp7et5mLsb7F6ivD9DvqfTOj1UuqNpxxgQogtUxECcR9lCoaQmCR0y0zZRx8O2lnr/S85brTE17nlR2uJ4HcAAAAAcT+zAABAHeVe2Z1slvhHRFeTEgQkR8YKO0oxy5rVP1QnZiWWOAQAG4GaQQZAk585R0meVVR1m8zUBqjBiJM6ju99eZrgAw==",
+        "host": "shop.keywitness.test",
+        "now": 1900000000,
+        "state": "",
+        "trust_json": "{\"accept_transfers\":true,\"bootstrap\":\"pinned-only\",\"first_contact_requires_webpki\":true,\"log_key\":\"00010020351c1b9d06895ce10223981a4a06483bc73b52b50ce598617311c424317c5291\",\"max_checkpoint_age_secs\":600,\"max_clock_skew_secs\":60,\"origin\":\"lab.keywitness.test/log/0\",\"pins\":[{\"domain\":\"shop.keywitness.test\",\"identity_id\":\"1a02094273a6ad671a8d9347e8066b68cef22d6e4005e6d06602baa946ee888f\"}],\"quorum\":3,\"witnesses\":[\"000100201526416e130595ef4087469278eb9f5b0a618a70fc3638a1a315678670e69877\",\"00010020289ebe62902c95786fd7c7d9af9173fe2fb145fc4f69e4d7de42276ebe694428\",\"00010020089c68126710bdc89bf47e2a29dc8f9ae68dc055def65d2239844280faabcd70\",\"0001002062c1e8b9654908125e1b4dc15f044dad10c26e3c941218642171f97a44c823e1\"]}",
+        "webpki_ok": false
+      },
+      "name": "witness-quorum-short"
+    },
+    {
+      "description": "One bit flipped in the evidence bundle.",
+      "expected": {
+        "error_code": "Checkpoint.LogSignature",
+        "ok": false
+      },
+      "input": {
+        "cert": "MIIBZzCCAQ2gAwIBAgIUN7vPaTBVv73VgYOZ0za0C9xk6VwwCgYIKoZIzj0EAwIwITEfMB0GA1UEAwwWcmNnZW4gc2VsZiBzaWduZWQgY2VydDAeFw0zMDAzMTcxNjQ2NDBaFw0zMDA1MTYxNzQ2NDBaMCExHzAdBgNVBAMMFnJjZ2VuIHNlbGYgc2lnbmVkIGNlcnQwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAQNgCU8TTjufx9dKuX63S9lEpSCbD7bEyzqnrq099pwMeFZjyGfMS9S+6OKIT31kznkJ4A0Orve0BC+YMmaNLl0oyMwITAfBgNVHREEGDAWghRzaG9wLmtleXdpdG5lc3MudGVzdDAKBggqhkjOPQQDAgNIADBFAiBk61/nfhlu0kLt0GlDd8mzasRUhuxiCIcZia6JiSKqGgIhANy0s0vFzDnSU/KPmj3aINTkUWqE/YrfkOkKHQTMgILT",
+        "evidence": "S1dJVAAaAglCc6atZxqNk0foBmtozvItbkAF5tBmArqpRu6IjxRzaG9wLmtleXdpdG5lc3MudGVzdAAAAAAAAAAEkYPFclKx+GgasaRr4HIKzUwxY2/Wpwfv3Kvp0sR+42UAAAAAcT+zAAADGwfwAvsJqnAQnCkyWK7jw8v8mA7G/PpstVS8lR3EacEvyUpFp8CHYgu1qgsq74yry/RTzf/ewBYd8AOxS/kR8dsJeh8SAjWabXoOGC0SkeBltVBDrLnjhE08BAgyPPToAqNtt7d5EbDKC2qRw9K7FmGOUcivdQqqyHcEigwVCCuUGgIJQnOmrWcajZNH6AZraM7yLW5ABebQZgK6qUbuiI8AAAAAAHanAAQABAABAQEBAgEDAAFzWGNEQO5IQtuHBVp/WcVJdqVpHI8L2zDj0LUfgNlHsgEBAAAAAHE/swAAAAAAcY7NAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGWxhYi5rZXl3aXRuZXNzLnRlc3QvbG9nLzAAAAAAAAAABde7wogbZOinlLq8NjRXKB90is12XKk9joBClmf2d35rAAAAAAAAAAFAvlJgZBEfM30NAIVxFvXYqLjJlASalNWQifHXYpd2IwAAAABxPrMAAEBNvCP01MSvd+5YFbA1W5ivzn9Q79I53GJlT+PyIquPlIFjy3kLH9N1AB1Ftw58PQlFyKXJuEy4CE0tIExQwckPAARivwA1BqTCkVMtk8auszKRYhKvnSNSe8/qoXaVWj4i2wAAAABxP7MAAECWdeP59gmelyV+ywwxILJBieK+rF02cYKEQxfaZZS7F9zbp7et5mLsb7F6ivD9DvqfTOj1UuqNpxxgQogtUxECcR9lCoaQmCR0y0zZRx8O2lnr/S85brTE17nlR2uJ4HcAAAAAcT+zAABAHeVe2Z1slvhHRFeTEgQkR8YKO0oxy5rVP1QnZiWWOAQAG4GaQQZAk585R0meVVR1m8zUBqjBiJM6ju99eZrgA0y6QxfRGU4a33QGUeNdaweS36wC5/W9hBf+hokrGW2QAAAAAHE/swAAQEhGtGBb0sjVwNM9Tspze3Zg2NRk1GHNJdEJYuTv3QUPxDX/Y7hNhpi+cBJMmkvI0PubU6IbDXHMO+Cpftz4OA36w4nozZGOyHwu6nq+zhsOSKTiX1Q9SwATNHXS+8mTngAAAABxP7MAAECFItZwEbR7Ki7oFeUehQljnaIZiXp0Sv/ubTXPSdX8L3bb4mh3ulMX8FmQ/JhsedG2dkF0n4drzsfGRZcwrdkH",
+        "host": "shop.keywitness.test",
+        "now": 1900000000,
+        "state": "",
+        "trust_json": "{\"accept_transfers\":true,\"bootstrap\":\"pinned-only\",\"first_contact_requires_webpki\":true,\"log_key\":\"00010020351c1b9d06895ce10223981a4a06483bc73b52b50ce598617311c424317c5291\",\"max_checkpoint_age_secs\":600,\"max_clock_skew_secs\":60,\"origin\":\"lab.keywitness.test/log/0\",\"pins\":[{\"domain\":\"shop.keywitness.test\",\"identity_id\":\"1a02094273a6ad671a8d9347e8066b68cef22d6e4005e6d06602baa946ee888f\"}],\"quorum\":3,\"witnesses\":[\"000100201526416e130595ef4087469278eb9f5b0a618a70fc3638a1a315678670e69877\",\"00010020289ebe62902c95786fd7c7d9af9173fe2fb145fc4f69e4d7de42276ebe694428\",\"00010020089c68126710bdc89bf47e2a29dc8f9ae68dc055def65d2239844280faabcd70\",\"0001002062c1e8b9654908125e1b4dc15f044dad10c26e3c941218642171f97a44c823e1\"]}",
+        "webpki_ok": false
+      },
+      "name": "evidence-bit-flip"
+    },
+    {
+      "description": "Evidence bundle truncated by one byte.",
+      "expected": {
+        "error_code": "MalformedEvidence.Truncated",
+        "ok": false
+      },
+      "input": {
+        "cert": "MIIBZzCCAQ2gAwIBAgIUN7vPaTBVv73VgYOZ0za0C9xk6VwwCgYIKoZIzj0EAwIwITEfMB0GA1UEAwwWcmNnZW4gc2VsZiBzaWduZWQgY2VydDAeFw0zMDAzMTcxNjQ2NDBaFw0zMDA1MTYxNzQ2NDBaMCExHzAdBgNVBAMMFnJjZ2VuIHNlbGYgc2lnbmVkIGNlcnQwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAQNgCU8TTjufx9dKuX63S9lEpSCbD7bEyzqnrq099pwMeFZjyGfMS9S+6OKIT31kznkJ4A0Orve0BC+YMmaNLl0oyMwITAfBgNVHREEGDAWghRzaG9wLmtleXdpdG5lc3MudGVzdDAKBggqhkjOPQQDAgNIADBFAiBk61/nfhlu0kLt0GlDd8mzasRUhuxiCIcZia6JiSKqGgIhANy0s0vFzDnSU/KPmj3aINTkUWqE/YrfkOkKHQTMgILT",
+        "evidence": "S1dJVAAaAglCc6atZxqNk0foBmtozvItbkAF5tBmArqpRu6IjxRzaG9wLmtleXdpdG5lc3MudGVzdAAAAAAAAAAEkYPFclKx+GgasaRr4HIKzUwxY2/Wpwfv3Kvp0sR+42UAAAAAcT+zAAADGwfwAvsJqnAQnCkyWK7jw8v8mA7G/PpstVS8lR3EacEvyUpFp8CHYgu1qgsq74yry/RTzf/ewBYd8AOxS/kR8dsJeh8SAjWabXoOGC0SkeBltVBDrLnjhE08BAgyPPToAqNtt7d5EbDKC2qRw9K7FmGOUcivdQqqyHcEigwVCCuUGgIJQnOmrWcajZNH6AZraM7yLW5ABebQZgK6qUbuiI8AAAAAAHanAAQABAABAQEBAgEDAAFzWGNEQO5IQtuHBVp/WcVJdqVpHI8L2zDj0LUfgNlHsgEBAAAAAHE/swAAAAAAcY7NAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGWxhYi5rZXl3aXRuZXNzLnRlc3QvbG9nLzAAAAAAAAAABde7wogbZOinlLq8NjRXKB90is12XKk9joBClmf2d35rAAAAAAAAAAFAvlJgZBEfM30NAIVxFvXYqLjJlASalNWQifHXYpd2IwAAAABxP7MAAEBNvCP01MSvd+5YFbA1W5ivzn9Q79I53GJlT+PyIquPlIFjy3kLH9N1AB1Ftw58PQlFyKXJuEy4CE0tIExQwckPAARivwA1BqTCkVMtk8auszKRYhKvnSNSe8/qoXaVWj4i2wAAAABxP7MAAECWdeP59gmelyV+ywwxILJBieK+rF02cYKEQxfaZZS7F9zbp7et5mLsb7F6ivD9DvqfTOj1UuqNpxxgQogtUxECcR9lCoaQmCR0y0zZRx8O2lnr/S85brTE17nlR2uJ4HcAAAAAcT+zAABAHeVe2Z1slvhHRFeTEgQkR8YKO0oxy5rVP1QnZiWWOAQAG4GaQQZAk585R0meVVR1m8zUBqjBiJM6ju99eZrgA0y6QxfRGU4a33QGUeNdaweS36wC5/W9hBf+hokrGW2QAAAAAHE/swAAQEhGtGBb0sjVwNM9Tspze3Zg2NRk1GHNJdEJYuTv3QUPxDX/Y7hNhpi+cBJMmkvI0PubU6IbDXHMO+Cpftz4OA36w4nozZGOyHwu6nq+zhsOSKTiX1Q9SwATNHXS+8mTngAAAABxP7MAAECFItZwEbR7Ki7oFeUehQljnaIZiXp0Sv/ubTXPSdX8L3bb4mh3ulMX8FmQ/JhsedG2dkF0n4drzsfGRZcwrdk=",
+        "host": "shop.keywitness.test",
+        "now": 1900000000,
+        "state": "",
+        "trust_json": "{\"accept_transfers\":true,\"bootstrap\":\"pinned-only\",\"first_contact_requires_webpki\":true,\"log_key\":\"00010020351c1b9d06895ce10223981a4a06483bc73b52b50ce598617311c424317c5291\",\"max_checkpoint_age_secs\":600,\"max_clock_skew_secs\":60,\"origin\":\"lab.keywitness.test/log/0\",\"pins\":[{\"domain\":\"shop.keywitness.test\",\"identity_id\":\"1a02094273a6ad671a8d9347e8066b68cef22d6e4005e6d06602baa946ee888f\"}],\"quorum\":3,\"witnesses\":[\"000100201526416e130595ef4087469278eb9f5b0a618a70fc3638a1a315678670e69877\",\"00010020289ebe62902c95786fd7c7d9af9173fe2fb145fc4f69e4d7de42276ebe694428\",\"00010020089c68126710bdc89bf47e2a29dc8f9ae68dc055def65d2239844280faabcd70\",\"0001002062c1e8b9654908125e1b4dc15f044dad10c26e3c941218642171f97a44c823e1\"]}",
+        "webpki_ok": false
+      },
+      "name": "evidence-truncated"
+    },
+    {
+      "description": "Garbage instead of a DER certificate.",
+      "expected": {
+        "error_code": "BadServerKey",
+        "ok": false
+      },
+      "input": {
+        "cert": "bm90IGEgY2VydGlmaWNhdGU=",
+        "evidence": "S1dJVAAaAglCc6atZxqNk0foBmtozvItbkAF5tBmArqpRu6IjxRzaG9wLmtleXdpdG5lc3MudGVzdAAAAAAAAAAEkYPFclKx+GgasaRr4HIKzUwxY2/Wpwfv3Kvp0sR+42UAAAAAcT+zAAADGwfwAvsJqnAQnCkyWK7jw8v8mA7G/PpstVS8lR3EacEvyUpFp8CHYgu1qgsq74yry/RTzf/ewBYd8AOxS/kR8dsJeh8SAjWabXoOGC0SkeBltVBDrLnjhE08BAgyPPToAqNtt7d5EbDKC2qRw9K7FmGOUcivdQqqyHcEigwVCCuUGgIJQnOmrWcajZNH6AZraM7yLW5ABebQZgK6qUbuiI8AAAAAAHanAAQABAABAQEBAgEDAAFzWGNEQO5IQtuHBVp/WcVJdqVpHI8L2zDj0LUfgNlHsgEBAAAAAHE/swAAAAAAcY7NAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGWxhYi5rZXl3aXRuZXNzLnRlc3QvbG9nLzAAAAAAAAAABde7wogbZOinlLq8NjRXKB90is12XKk9joBClmf2d35rAAAAAAAAAAFAvlJgZBEfM30NAIVxFvXYqLjJlASalNWQifHXYpd2IwAAAABxP7MAAEBNvCP01MSvd+5YFbA1W5ivzn9Q79I53GJlT+PyIquPlIFjy3kLH9N1AB1Ftw58PQlFyKXJuEy4CE0tIExQwckPAARivwA1BqTCkVMtk8auszKRYhKvnSNSe8/qoXaVWj4i2wAAAABxP7MAAECWdeP59gmelyV+ywwxILJBieK+rF02cYKEQxfaZZS7F9zbp7et5mLsb7F6ivD9DvqfTOj1UuqNpxxgQogtUxECcR9lCoaQmCR0y0zZRx8O2lnr/S85brTE17nlR2uJ4HcAAAAAcT+zAABAHeVe2Z1slvhHRFeTEgQkR8YKO0oxy5rVP1QnZiWWOAQAG4GaQQZAk585R0meVVR1m8zUBqjBiJM6ju99eZrgA0y6QxfRGU4a33QGUeNdaweS36wC5/W9hBf+hokrGW2QAAAAAHE/swAAQEhGtGBb0sjVwNM9Tspze3Zg2NRk1GHNJdEJYuTv3QUPxDX/Y7hNhpi+cBJMmkvI0PubU6IbDXHMO+Cpftz4OA36w4nozZGOyHwu6nq+zhsOSKTiX1Q9SwATNHXS+8mTngAAAABxP7MAAECFItZwEbR7Ki7oFeUehQljnaIZiXp0Sv/ubTXPSdX8L3bb4mh3ulMX8FmQ/JhsedG2dkF0n4drzsfGRZcwrdkH",
+        "host": "shop.keywitness.test",
+        "now": 1900000000,
+        "state": "",
+        "trust_json": "{\"accept_transfers\":true,\"bootstrap\":\"pinned-only\",\"first_contact_requires_webpki\":true,\"log_key\":\"00010020351c1b9d06895ce10223981a4a06483bc73b52b50ce598617311c424317c5291\",\"max_checkpoint_age_secs\":600,\"max_clock_skew_secs\":60,\"origin\":\"lab.keywitness.test/log/0\",\"pins\":[{\"domain\":\"shop.keywitness.test\",\"identity_id\":\"1a02094273a6ad671a8d9347e8066b68cef22d6e4005e6d06602baa946ee888f\"}],\"quorum\":3,\"witnesses\":[\"000100201526416e130595ef4087469278eb9f5b0a618a70fc3638a1a315678670e69877\",\"00010020289ebe62902c95786fd7c7d9af9173fe2fb145fc4f69e4d7de42276ebe694428\",\"00010020089c68126710bdc89bf47e2a29dc8f9ae68dc055def65d2239844280faabcd70\",\"0001002062c1e8b9654908125e1b4dc15f044dad10c26e3c941218642171f97a44c823e1\"]}",
+        "webpki_ok": false
+      },
+      "name": "not-a-certificate"
+    },
+    {
+      "description": "No pin; domain-validated bootstrap; the browser's CA check passed.",
+      "expected": {
+        "identity": "1a02094273a6ad671a8d9347e8066b68cef22d6e4005e6d06602baa946ee888f",
+        "ok": true,
+        "trust_basis": "first-contact",
+        "witnesses": 4
+      },
+      "input": {
+        "cert": "MIIBZzCCAQ2gAwIBAgIUN7vPaTBVv73VgYOZ0za0C9xk6VwwCgYIKoZIzj0EAwIwITEfMB0GA1UEAwwWcmNnZW4gc2VsZiBzaWduZWQgY2VydDAeFw0zMDAzMTcxNjQ2NDBaFw0zMDA1MTYxNzQ2NDBaMCExHzAdBgNVBAMMFnJjZ2VuIHNlbGYgc2lnbmVkIGNlcnQwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAQNgCU8TTjufx9dKuX63S9lEpSCbD7bEyzqnrq099pwMeFZjyGfMS9S+6OKIT31kznkJ4A0Orve0BC+YMmaNLl0oyMwITAfBgNVHREEGDAWghRzaG9wLmtleXdpdG5lc3MudGVzdDAKBggqhkjOPQQDAgNIADBFAiBk61/nfhlu0kLt0GlDd8mzasRUhuxiCIcZia6JiSKqGgIhANy0s0vFzDnSU/KPmj3aINTkUWqE/YrfkOkKHQTMgILT",
+        "evidence": "S1dJVAAaAglCc6atZxqNk0foBmtozvItbkAF5tBmArqpRu6IjxRzaG9wLmtleXdpdG5lc3MudGVzdAAAAAAAAAAEkYPFclKx+GgasaRr4HIKzUwxY2/Wpwfv3Kvp0sR+42UAAAAAcT+zAAADGwfwAvsJqnAQnCkyWK7jw8v8mA7G/PpstVS8lR3EacEvyUpFp8CHYgu1qgsq74yry/RTzf/ewBYd8AOxS/kR8dsJeh8SAjWabXoOGC0SkeBltVBDrLnjhE08BAgyPPToAqNtt7d5EbDKC2qRw9K7FmGOUcivdQqqyHcEigwVCCuUGgIJQnOmrWcajZNH6AZraM7yLW5ABebQZgK6qUbuiI8AAAAAAHanAAQABAABAQEBAgEDAAFzWGNEQO5IQtuHBVp/WcVJdqVpHI8L2zDj0LUfgNlHsgEBAAAAAHE/swAAAAAAcY7NAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGWxhYi5rZXl3aXRuZXNzLnRlc3QvbG9nLzAAAAAAAAAABde7wogbZOinlLq8NjRXKB90is12XKk9joBClmf2d35rAAAAAAAAAAFAvlJgZBEfM30NAIVxFvXYqLjJlASalNWQifHXYpd2IwAAAABxP7MAAEBNvCP01MSvd+5YFbA1W5ivzn9Q79I53GJlT+PyIquPlIFjy3kLH9N1AB1Ftw58PQlFyKXJuEy4CE0tIExQwckPAARivwA1BqTCkVMtk8auszKRYhKvnSNSe8/qoXaVWj4i2wAAAABxP7MAAECWdeP59gmelyV+ywwxILJBieK+rF02cYKEQxfaZZS7F9zbp7et5mLsb7F6ivD9DvqfTOj1UuqNpxxgQogtUxECcR9lCoaQmCR0y0zZRx8O2lnr/S85brTE17nlR2uJ4HcAAAAAcT+zAABAHeVe2Z1slvhHRFeTEgQkR8YKO0oxy5rVP1QnZiWWOAQAG4GaQQZAk585R0meVVR1m8zUBqjBiJM6ju99eZrgA0y6QxfRGU4a33QGUeNdaweS36wC5/W9hBf+hokrGW2QAAAAAHE/swAAQEhGtGBb0sjVwNM9Tspze3Zg2NRk1GHNJdEJYuTv3QUPxDX/Y7hNhpi+cBJMmkvI0PubU6IbDXHMO+Cpftz4OA36w4nozZGOyHwu6nq+zhsOSKTiX1Q9SwATNHXS+8mTngAAAABxP7MAAECFItZwEbR7Ki7oFeUehQljnaIZiXp0Sv/ubTXPSdX8L3bb4mh3ulMX8FmQ/JhsedG2dkF0n4drzsfGRZcwrdkH",
+        "host": "shop.keywitness.test",
+        "now": 1900000000,
+        "state": "",
+        "trust_json": "{\"accept_transfers\":true,\"bootstrap\":\"domain-validated\",\"first_contact_requires_webpki\":true,\"log_key\":\"00010020351c1b9d06895ce10223981a4a06483bc73b52b50ce598617311c424317c5291\",\"max_checkpoint_age_secs\":600,\"max_clock_skew_secs\":60,\"origin\":\"lab.keywitness.test/log/0\",\"pins\":[],\"quorum\":3,\"witnesses\":[\"000100201526416e130595ef4087469278eb9f5b0a618a70fc3638a1a315678670e69877\",\"00010020289ebe62902c95786fd7c7d9af9173fe2fb145fc4f69e4d7de42276ebe694428\",\"00010020089c68126710bdc89bf47e2a29dc8f9ae68dc055def65d2239844280faabcd70\",\"0001002062c1e8b9654908125e1b4dc15f044dad10c26e3c941218642171f97a44c823e1\"]}",
+        "webpki_ok": true
+      },
+      "name": "first-contact-webpki-ok"
+    },
+    {
+      "description": "No pin; first contact also requires the CA check, which failed.",
+      "expected": {
+        "error_code": "FirstContactNeedsWebPki",
+        "ok": false
+      },
+      "input": {
+        "cert": "MIIBZzCCAQ2gAwIBAgIUN7vPaTBVv73VgYOZ0za0C9xk6VwwCgYIKoZIzj0EAwIwITEfMB0GA1UEAwwWcmNnZW4gc2VsZiBzaWduZWQgY2VydDAeFw0zMDAzMTcxNjQ2NDBaFw0zMDA1MTYxNzQ2NDBaMCExHzAdBgNVBAMMFnJjZ2VuIHNlbGYgc2lnbmVkIGNlcnQwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAQNgCU8TTjufx9dKuX63S9lEpSCbD7bEyzqnrq099pwMeFZjyGfMS9S+6OKIT31kznkJ4A0Orve0BC+YMmaNLl0oyMwITAfBgNVHREEGDAWghRzaG9wLmtleXdpdG5lc3MudGVzdDAKBggqhkjOPQQDAgNIADBFAiBk61/nfhlu0kLt0GlDd8mzasRUhuxiCIcZia6JiSKqGgIhANy0s0vFzDnSU/KPmj3aINTkUWqE/YrfkOkKHQTMgILT",
+        "evidence": "S1dJVAAaAglCc6atZxqNk0foBmtozvItbkAF5tBmArqpRu6IjxRzaG9wLmtleXdpdG5lc3MudGVzdAAAAAAAAAAEkYPFclKx+GgasaRr4HIKzUwxY2/Wpwfv3Kvp0sR+42UAAAAAcT+zAAADGwfwAvsJqnAQnCkyWK7jw8v8mA7G/PpstVS8lR3EacEvyUpFp8CHYgu1qgsq74yry/RTzf/ewBYd8AOxS/kR8dsJeh8SAjWabXoOGC0SkeBltVBDrLnjhE08BAgyPPToAqNtt7d5EbDKC2qRw9K7FmGOUcivdQqqyHcEigwVCCuUGgIJQnOmrWcajZNH6AZraM7yLW5ABebQZgK6qUbuiI8AAAAAAHanAAQABAABAQEBAgEDAAFzWGNEQO5IQtuHBVp/WcVJdqVpHI8L2zDj0LUfgNlHsgEBAAAAAHE/swAAAAAAcY7NAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGWxhYi5rZXl3aXRuZXNzLnRlc3QvbG9nLzAAAAAAAAAABde7wogbZOinlLq8NjRXKB90is12XKk9joBClmf2d35rAAAAAAAAAAFAvlJgZBEfM30NAIVxFvXYqLjJlASalNWQifHXYpd2IwAAAABxP7MAAEBNvCP01MSvd+5YFbA1W5ivzn9Q79I53GJlT+PyIquPlIFjy3kLH9N1AB1Ftw58PQlFyKXJuEy4CE0tIExQwckPAARivwA1BqTCkVMtk8auszKRYhKvnSNSe8/qoXaVWj4i2wAAAABxP7MAAECWdeP59gmelyV+ywwxILJBieK+rF02cYKEQxfaZZS7F9zbp7et5mLsb7F6ivD9DvqfTOj1UuqNpxxgQogtUxECcR9lCoaQmCR0y0zZRx8O2lnr/S85brTE17nlR2uJ4HcAAAAAcT+zAABAHeVe2Z1slvhHRFeTEgQkR8YKO0oxy5rVP1QnZiWWOAQAG4GaQQZAk585R0meVVR1m8zUBqjBiJM6ju99eZrgA0y6QxfRGU4a33QGUeNdaweS36wC5/W9hBf+hokrGW2QAAAAAHE/swAAQEhGtGBb0sjVwNM9Tspze3Zg2NRk1GHNJdEJYuTv3QUPxDX/Y7hNhpi+cBJMmkvI0PubU6IbDXHMO+Cpftz4OA36w4nozZGOyHwu6nq+zhsOSKTiX1Q9SwATNHXS+8mTngAAAABxP7MAAECFItZwEbR7Ki7oFeUehQljnaIZiXp0Sv/ubTXPSdX8L3bb4mh3ulMX8FmQ/JhsedG2dkF0n4drzsfGRZcwrdkH",
+        "host": "shop.keywitness.test",
+        "now": 1900000000,
+        "state": "",
+        "trust_json": "{\"accept_transfers\":true,\"bootstrap\":\"domain-validated\",\"first_contact_requires_webpki\":true,\"log_key\":\"00010020351c1b9d06895ce10223981a4a06483bc73b52b50ce598617311c424317c5291\",\"max_checkpoint_age_secs\":600,\"max_clock_skew_secs\":60,\"origin\":\"lab.keywitness.test/log/0\",\"pins\":[],\"quorum\":3,\"witnesses\":[\"000100201526416e130595ef4087469278eb9f5b0a618a70fc3638a1a315678670e69877\",\"00010020289ebe62902c95786fd7c7d9af9173fe2fb145fc4f69e4d7de42276ebe694428\",\"00010020089c68126710bdc89bf47e2a29dc8f9ae68dc055def65d2239844280faabcd70\",\"0001002062c1e8b9654908125e1b4dc15f044dad10c26e3c941218642171f97a44c823e1\"]}",
+        "webpki_ok": false
+      },
+      "name": "first-contact-without-webpki"
+    },
+    {
+      "description": "Valid evidence presented for another name.",
+      "expected": {
+        "error_code": "UnknownIdentity",
+        "ok": false
+      },
+      "input": {
+        "cert": "MIIBZzCCAQ2gAwIBAgIUN7vPaTBVv73VgYOZ0za0C9xk6VwwCgYIKoZIzj0EAwIwITEfMB0GA1UEAwwWcmNnZW4gc2VsZiBzaWduZWQgY2VydDAeFw0zMDAzMTcxNjQ2NDBaFw0zMDA1MTYxNzQ2NDBaMCExHzAdBgNVBAMMFnJjZ2VuIHNlbGYgc2lnbmVkIGNlcnQwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAAQNgCU8TTjufx9dKuX63S9lEpSCbD7bEyzqnrq099pwMeFZjyGfMS9S+6OKIT31kznkJ4A0Orve0BC+YMmaNLl0oyMwITAfBgNVHREEGDAWghRzaG9wLmtleXdpdG5lc3MudGVzdDAKBggqhkjOPQQDAgNIADBFAiBk61/nfhlu0kLt0GlDd8mzasRUhuxiCIcZia6JiSKqGgIhANy0s0vFzDnSU/KPmj3aINTkUWqE/YrfkOkKHQTMgILT",
+        "evidence": "S1dJVAAaAglCc6atZxqNk0foBmtozvItbkAF5tBmArqpRu6IjxRzaG9wLmtleXdpdG5lc3MudGVzdAAAAAAAAAAEkYPFclKx+GgasaRr4HIKzUwxY2/Wpwfv3Kvp0sR+42UAAAAAcT+zAAADGwfwAvsJqnAQnCkyWK7jw8v8mA7G/PpstVS8lR3EacEvyUpFp8CHYgu1qgsq74yry/RTzf/ewBYd8AOxS/kR8dsJeh8SAjWabXoOGC0SkeBltVBDrLnjhE08BAgyPPToAqNtt7d5EbDKC2qRw9K7FmGOUcivdQqqyHcEigwVCCuUGgIJQnOmrWcajZNH6AZraM7yLW5ABebQZgK6qUbuiI8AAAAAAHanAAQABAABAQEBAgEDAAFzWGNEQO5IQtuHBVp/WcVJdqVpHI8L2zDj0LUfgNlHsgEBAAAAAHE/swAAAAAAcY7NAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGWxhYi5rZXl3aXRuZXNzLnRlc3QvbG9nLzAAAAAAAAAABde7wogbZOinlLq8NjRXKB90is12XKk9joBClmf2d35rAAAAAAAAAAFAvlJgZBEfM30NAIVxFvXYqLjJlASalNWQifHXYpd2IwAAAABxP7MAAEBNvCP01MSvd+5YFbA1W5ivzn9Q79I53GJlT+PyIquPlIFjy3kLH9N1AB1Ftw58PQlFyKXJuEy4CE0tIExQwckPAARivwA1BqTCkVMtk8auszKRYhKvnSNSe8/qoXaVWj4i2wAAAABxP7MAAECWdeP59gmelyV+ywwxILJBieK+rF02cYKEQxfaZZS7F9zbp7et5mLsb7F6ivD9DvqfTOj1UuqNpxxgQogtUxECcR9lCoaQmCR0y0zZRx8O2lnr/S85brTE17nlR2uJ4HcAAAAAcT+zAABAHeVe2Z1slvhHRFeTEgQkR8YKO0oxy5rVP1QnZiWWOAQAG4GaQQZAk585R0meVVR1m8zUBqjBiJM6ju99eZrgA0y6QxfRGU4a33QGUeNdaweS36wC5/W9hBf+hokrGW2QAAAAAHE/swAAQEhGtGBb0sjVwNM9Tspze3Zg2NRk1GHNJdEJYuTv3QUPxDX/Y7hNhpi+cBJMmkvI0PubU6IbDXHMO+Cpftz4OA36w4nozZGOyHwu6nq+zhsOSKTiX1Q9SwATNHXS+8mTngAAAABxP7MAAECFItZwEbR7Ki7oFeUehQljnaIZiXp0Sv/ubTXPSdX8L3bb4mh3ulMX8FmQ/JhsedG2dkF0n4drzsfGRZcwrdkH",
+        "host": "other.keywitness.test",
+        "now": 1900000000,
+        "state": "",
+        "trust_json": "{\"accept_transfers\":true,\"bootstrap\":\"pinned-only\",\"first_contact_requires_webpki\":true,\"log_key\":\"00010020351c1b9d06895ce10223981a4a06483bc73b52b50ce598617311c424317c5291\",\"max_checkpoint_age_secs\":600,\"max_clock_skew_secs\":60,\"origin\":\"lab.keywitness.test/log/0\",\"pins\":[{\"domain\":\"shop.keywitness.test\",\"identity_id\":\"1a02094273a6ad671a8d9347e8066b68cef22d6e4005e6d06602baa946ee888f\"}],\"quorum\":3,\"witnesses\":[\"000100201526416e130595ef4087469278eb9f5b0a618a70fc3638a1a315678670e69877\",\"00010020289ebe62902c95786fd7c7d9af9173fe2fb145fc4f69e4d7de42276ebe694428\",\"00010020089c68126710bdc89bf47e2a29dc8f9ae68dc055def65d2239844280faabcd70\",\"0001002062c1e8b9654908125e1b4dc15f044dad10c26e3c941218642171f97a44c823e1\"]}",
+        "webpki_ok": true
+      },
+      "name": "wrong-host"
+    }
+  ],
+  "format": "Each input is one call of the JSON verifier (crates/verify): host, cert (base64 DER leaf), evidence (base64 bundle from /.well-known/keywitness), now (unix seconds), webpki_ok (the browser's own CA check passed), trust_json (trust configuration), state (empty: a fresh client). A conforming verifier must reach the same ok value and, when refusing, the same error_code.",
+  "version": "keywitness-test-vectors-v0"
+}

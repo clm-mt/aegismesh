@@ -6,7 +6,7 @@
 
 1. Done 2026-12-10: incremental state tree (evidence 336 ms → <0.1 ms at 100k). Remaining: O(log n) level updates instead of a per-checkpoint level rebuild (28 ms at 100k).
 2. Reduce PQ log growth (R-SCALE-2): single `RotateKey{new, revoke}` event; evaluate a rotation-only delegate key with rate limits.
-3. Site onboarding CLI `keywitness-site init/serve` outside the lab (identity + TXT + server in one tool); dual-stack server (X.509 for legacy clients, RPK+evidence for KeyWitness clients on the same port via ClientHello cert types).
+3. Done 2026-12-10: self-serve onboarding (`keywitness-agent init`, packages, public submit). Next: outside sites (G3 exit), Docker image on a registry, Caddy/Apache verified on real servers.
 4. Gateway: connection reuse bounded by evidence age; tray/status indicator; packaged binaries.
 5. Propose an extension hook upstream to rustls (prepare locally; publishing needs approval).
 6. ProVerif/TLA+: transfer and freshness timing; cargo deny. Fuzz targets exist (fuzz/, 4 targets, 2026-12-10); add a nightly/CI run and the remaining decoders (SignedEvent, Checkpoint, TrustConfig JSON).

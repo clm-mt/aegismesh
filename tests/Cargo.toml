@@ -55,3 +55,15 @@ path = "../benchmarks/sim.rs"
 [[test]]
 name = "certkey"
 path = "adversarial/certkey.rs"
+
+[[test]]
+name = "monitor"
+path = "adversarial/monitor.rs"
+
+[[bin]]
+name = "test-vectors"
+path = "../benchmarks/test_vectors.rs"
+
+[[test]]
+name = "vectors"
+path = "integration/vectors.rs"

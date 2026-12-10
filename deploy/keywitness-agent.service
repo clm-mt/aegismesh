@@ -1,6 +1,7 @@
-# KeyWitness agent for an existing nginx/Caddy site (ADR-0011/0012). Copy to /etc/systemd/system/,
-# fill /etc/keywitness-agent.env (DOMAIN, IDENTITY_ID, LOG_URL, CONTROLLER_URLS, TOKEN_FILE, CERT, WEBROOT),
-# then: systemctl enable --now keywitness-agent
+# KeyWitness agent: binds the site's TLS certificate key to its KeyWitness identity and keeps the
+# witness-signed proof fresh in /var/lib/keywitness-agent/.well-known/keywitness.
+# Set up once with `sudo -u keywitness-agent keywitness-agent init --domain <domain>`, edit
+# /etc/keywitness-agent.env (CERT), then: systemctl enable --now keywitness-agent
 [Unit]
 Description=KeyWitness agent (binds the TLS key to the site identity, keeps the proof fresh)
 After=network-online.target
@@ -8,20 +9,21 @@ Wants=network-online.target
 
 [Service]
 EnvironmentFile=/etc/keywitness-agent.env
-ExecStart=/usr/local/bin/keywitness-agent run
+Environment=KEYWITNESS_DIR=/etc/keywitness
+ExecStart=/usr/bin/keywitness-agent run
 Restart=always
 RestartSec=10
-# A fixed user (not DynamicUser): nginx must be able to read the proof in /var/lib/keywitness-agent.
-# Create once: useradd --system --no-create-home --shell /usr/sbin/nologin keywitness-agent
+# Fixed user (created by the package): the web server reads the proof from the state directory.
 User=keywitness-agent
-StateDirectory=keywitness-agent
+# keywitness-agent: the proof (served by the web server). keywitness-agent-tls: only for SELF_SIGNED=true.
+StateDirectory=keywitness-agent keywitness-agent-tls
 StateDirectoryMode=0755
 ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes
 NoNewPrivileges=yes
 CapabilityBoundingSet=
-RestrictAddressFamilies=AF_INET AF_INET6
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
 SystemCallFilter=@system-service
 
 [Install]
