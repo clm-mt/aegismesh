@@ -336,14 +336,20 @@ def load_trust(tj):
         for h in t["witnesses"]:
             s, pk = parse_pubkey_hex(h)
             wit[key_id(s, pk)] = (s, pk)
+        req = set()
+        for h in t.get("required_witnesses", []):
+            s, pk = parse_pubkey_hex(h)
+            req.add(key_id(s, pk))
         ext = [parse_c2sp_vkey(v) for v in t.get("external_witnesses", [])]
     except (KeyError, ValueError, TypeError, AttributeError) as e:
         raise ConfigError("unparsable key in trust configuration: %s" % e)
     for s, _ in [log_key, *wit.values()]:
         if s != 0x0001:
             raise ConfigError("suite 0x%04x not supported by this verifier" % s)
+    if not req <= wit.keys():  # Section 11: required_witnesses must be a subset of witnesses
+        raise ConfigError("required witness not in witnesses")
     return {
-        "origin": t["origin"].encode(), "log_key": log_key, "wit": wit, "quorum": t["quorum"],
+        "origin": t["origin"].encode(), "log_key": log_key, "wit": wit, "req": req, "quorum": t["quorum"],
         "max_age": t.get("max_checkpoint_age_secs", 3600), "skew": t.get("max_clock_skew_secs", 60),
         "bootstrap": t.get("bootstrap", "pinned-only"),
         "accept_transfers": t.get("accept_transfers", True),
@@ -432,6 +438,8 @@ def _verify(inp, store):
         good.add(kid)
     if len(good) < trust["quorum"]:
         raise Fail("Checkpoint.Quorum")
+    if not trust["req"] <= good:
+        raise Fail("Checkpoint.RequiredWitness")
     # 5b
     if trust["ext_quorum"] > 0:
         check_external(trust, cp, b["external"], now)

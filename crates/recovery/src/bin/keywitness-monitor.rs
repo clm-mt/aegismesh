@@ -64,6 +64,11 @@ fn run(a: &Args) -> anyhow::Result<i32> {
             .map(|w| pk_from_hex(w.as_str().unwrap_or_default()))
             .collect::<Result<_, _>>()?,
         quorum: trust["quorum"].as_u64().ok_or_else(|| anyhow!("trust: quorum"))? as u8,
+        required: trust["required_witnesses"]
+            .as_array()
+            .map(|a| a.iter().map(|w| pk_from_hex(w.as_str().unwrap_or_default())).collect::<Result<Vec<_>, _>>())
+            .transpose()?
+            .unwrap_or_default(),
         external: ExternalPolicy {
             cosigners: trust["external_witnesses"]
                 .as_array()

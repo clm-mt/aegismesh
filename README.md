@@ -37,6 +37,13 @@ Then install the systemd unit and add one line of nginx, Caddy or Apache configu
 4-step guide is in [deploy/README.md](deploy/README.md). Sites without KeyWitness behave exactly
 as before.
 
+## Protect your own app or API client
+
+If you control the client too (mobile app, API client, device), it can check keys today, with no
+browser support needed. Pin your identity instead of a key, rotate keys freely, and run your own
+witness so that no one, including the log operator, can substitute your key:
+[docs/product/ONE-PAGER.md](docs/product/ONE-PAGER.md), [deploy/witness/README.md](deploy/witness/README.md).
+
 ## How a connection is verified
 
 1. The site serves a proof at `/.well-known/keywitness` (or inside the TLS handshake with the

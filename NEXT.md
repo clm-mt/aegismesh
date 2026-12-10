@@ -1,5 +1,8 @@
 # Next actions (priority order)
 
+Plan: docs/standardisation/ROADMAP.md (v2). M1 done 2026-12-10. Now: M2 conversations (Marco), M4 witness-network request (prepare), M5 certbot/Caddy/Traefik integrations.
+
+
 0. Done 2026-12-10: Let's Encrypt renewal is automatic (nginx's stock ACME module, TLS-ALPN-01 on 443; agent follows the module's state dir). The old lego/Cloudflare-token path is no longer needed; consider revoking that token (owner action).
 0. G4: external C2SP witnesses built (ADR-0014). Next: ask a public witness network to list `clm.mt/keywitness/log/0`, (note key live since 2026-12-10, vkey in TESTING.md), then enable `external_quorum`.
 0. Stage 3 live on stock nginx + KeyWitness dynamic module (`server/nginx-module`, 2026-12-10; shim retired from the demo). Next: offer the module for nginx upstream review; Caddy/Go equivalent.

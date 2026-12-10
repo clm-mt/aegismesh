@@ -7,7 +7,7 @@
 | R-BOOT-3 | Witness resolvers in the lab share one CoreDNS on one host: multi-perspective validation is simulated, not real. | Lab limitation |
 | R-REV-1 | Revocation window = max checkpoint age for clients without history (test M7 proves the window exists and closes). | Accepted, bounded |
 | R-AVL-1 | ≥2 witnesses down → no new checkpoints → fail closed after max age. Availability vs safety trade-off. | Accepted, tunable |
-| R-WIT-1 | ≥2 colluding witnesses + log can split views (S09). Detectable, not preventable. Since 2026-12-10 clients can also require external C2SP witnesses (ADR-0014, X03), which makes it preventable once outside witnesses cosign the log; not yet enabled on the public log. | Accepted, assumption f≤1; fix built (G4) |
+| R-WIT-1 | ≥2 colluding witnesses + log can split views (S09). Detectable, not preventable. Since 2026-12-10 clients can also require external C2SP witnesses (ADR-0014, X03), which makes it preventable once outside witnesses cosign the log; not yet enabled on the public log. Site owners can also require their own witness (`required_witnesses`, ADR-0015, R03). | Accepted, assumption f≤1; fix built (G4) |
 | R-REC-1 | Thief of recovery keys + delay elapsing unnoticed = takeover. Mitigation: monitoring, contest (+30 d). | Accepted |
 | R-REC-2 | Earlier design had a permanent freeze (deadlock) — replaced by single contest. | Fixed |
 | R-REC-3 | Controllers compromised and owner recovering: attacker can revoke legit keys (DoS) and contest (30 d delay). | Open |

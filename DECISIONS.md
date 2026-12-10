@@ -155,3 +155,21 @@ so the log re-requests them at half that age or whenever the tree grows. Tested 
 (filippo.io/torchwood v0.11.0, independent implementation): `interop/c2sp/litewitness.sh`.
 Still open: getting a public witness network to list the log (outside parties), then turning
 `external_quorum` on in the public trust file and the browsers.
+
+## ADR-0015 Roadmap v2: product track first; required witnesses; scope freeze — Accepted (2026-12-10)
+Context: certificate-key mode protects a site's visitors only once their browsers check it, which
+takes years and outside parties. Owners of apps and API clients control both ends and already pin
+keys, with known outages on rotation.
+Decision: (1) two tracks on one codebase (docs/standardisation/ROADMAP.md): A, rotation-safe
+pinning for the owner's own clients, first; B, the browser standard, as destination. (2) Trust
+policies gain `required_witnesses`: listed witnesses must cosign in addition to the quorum, so a
+site owner who runs a witness and requires it cannot have a key substituted by the log operator
+and its witnesses together (R03 shows the attack succeeds without it). (3) Scope freeze: raw-key
+mode, gateway, reverse proxy, LD_PRELOAD shim, Min/Fulguris features, nginx upstreaming, Caddy/Apache
+in-handshake modules, SLH-DSA and Internet-scale log work get no new features until a milestone
+needs them.
+Alternatives: wait for browsers only (no use before ~2028); per-customer logs (more infrastructure,
+no shared transparency); requiring the owner's witness at the log (would let the operator decide).
+Consequences: the owner's witness is an availability dependency for the owner's own app only. Each
+witness replays the whole shared log; fine for a handful of customers, to be measured before many.
+Track A continues only if M2 (five conversations) says go.

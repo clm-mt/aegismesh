@@ -101,6 +101,10 @@ pub struct TrustConfig {
     /// KeyWitness identity alone decides. Defends a DNS hijack that predates registration.
     #[serde(default = "default_true")]
     pub first_contact_requires_webpki: bool,
+    /// Witnesses (each also listed in `witnesses`) that must cosign, on top of the quorum; e.g. the
+    /// site owner's own witness.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub required_witnesses: Vec<String>,
     /// External C2SP witnesses (c2sp.org/tlog-witness), as signed-note verifier keys of type 0x04.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub external_witnesses: Vec<String>,
@@ -147,12 +151,20 @@ impl ClientPolicy {
         for p in &c.pins {
             pins.insert(DnsName::new(&p.domain)?, d32_from_hex(&p.identity_id)?);
         }
+        let witnesses: Vec<_> = c.witnesses.iter().map(|w| pk_from_hex(w)).collect::<Result<_, _>>()?;
+        let mut required = vec![];
+        for r in &c.required_witnesses {
+            let k = pk_from_hex(r)?;
+            anyhow::ensure!(witnesses.contains(&k), "required witness {r} is not in witnesses");
+            required.push(k);
+        }
         Ok(Self {
             witness: WitnessPolicy {
                 origin: c.origin.clone(),
                 log_key: pk_from_hex(&c.log_key)?,
-                witnesses: c.witnesses.iter().map(|w| pk_from_hex(w)).collect::<Result<_, _>>()?,
+                witnesses,
                 quorum: c.quorum,
+                required,
                 external: ExternalPolicy {
                     cosigners: c
                         .external_witnesses

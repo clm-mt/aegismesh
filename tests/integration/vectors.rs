@@ -8,7 +8,7 @@ fn published_vectors_hold() {
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../test-vectors/v0/vectors.json");
     let v: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
     let cases = v["cases"].as_array().unwrap();
-    assert!(cases.len() >= 32);
+    assert!(cases.len() >= 34);
     for c in cases {
         let out = keywitness_verify::verify(&c["input"]);
         let exp = &c["expected"];

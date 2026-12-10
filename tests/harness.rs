@@ -214,6 +214,7 @@ impl Lab {
                 log_key: self.log_key.public_key().clone(),
                 witnesses: self.witnesses.iter().map(|w| w.public_key().clone()).collect(),
                 quorum: self.quorum,
+                required: vec![],
                 external: Default::default(),
             },
             max_checkpoint_age: max_age,

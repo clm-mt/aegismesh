@@ -71,3 +71,7 @@ path = "integration/vectors.rs"
 [[test]]
 name = "external"
 path = "adversarial/external.rs"
+
+[[test]]
+name = "required"
+path = "adversarial/required.rs"

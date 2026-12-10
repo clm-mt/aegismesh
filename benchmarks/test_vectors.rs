@@ -175,6 +175,13 @@ fn main() {
         x.external = ext;
         ev(&id1, &x)
     };
+    // Required witness (roadmap M1): witness 3 plays the site owner's own witness.
+    let mut pinned_req: Value = serde_json::from_str(&pinned).unwrap();
+    pinned_req["required_witnesses"] = json!([pk_to_hex(lab.witnesses[3].public_key())]);
+    let pinned_req = pinned_req.to_string();
+    let mut no_owner = sc.clone();
+    no_owner.cosignatures.truncate(3);
+    let no_owner_ev = ev(&id1, &no_owner);
     let cp = &sc.checkpoint;
     let mut other_tree = cp.clone();
     other_tree.size += 1;
@@ -219,6 +226,8 @@ fn main() {
         c("unknown-host", "Host with no pin under pinned-only bootstrap.", &pinned, "other.keywitness.test", &p256, &evidence, now, true, ""),
         c("bad-server-name", "Host is not a DNS name with at least two labels.", &dv, "localhost", &p256, &evidence, now, true, ""),
         c("domain-mismatch", "Valid evidence for one domain presented for another.", &dv, DOMAIN2, &p256, &evidence, now, true, ""),
+        c("required-witness", "The site owner's own witness is required and cosigned (4 of 4).", &pinned_req, DOMAIN, &p256, &evidence, now, false, ""),
+        c("required-witness-missing", "Quorum met (3 of 4) but the required owner's witness did not cosign.", &pinned_req, DOMAIN, &p256, &no_owner_ev, now, false, ""),
         c("external-quorum", "External C2SP witnesses required (2 of 3); two cosigned this checkpoint.", &pinned_ext, DOMAIN, &p256, &ext_ok, now, false, ""),
         c("external-quorum-short", "External witnesses required, but the evidence carries no external cosignatures.", &pinned_ext, DOMAIN, &p256, &evidence, now, false, ""),
         c("external-cosignature-invalid", "A configured external witness's cosignature is for another tree (split view).", &pinned_ext, DOMAIN, &p256, &ext_bad, now, false, ""),

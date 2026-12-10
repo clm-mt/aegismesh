@@ -44,6 +44,7 @@ This document describes wire version 0 as implemented by the CLM Labs prototype
 - Discovery: `KeyWitness` HTTP response header and `_keywitness` DNS TXT record (9.2).
 - Trust configuration format (Section 11), log HTTP interface (Section 12), test vectors (13).
 - Labels renamed: `KeyWitness-v0`, evidence magic `KWIT`, extension 0xFF4B (private use).
+- Required witnesses (step 5, Section 11): e.g. a site owner's own witness must always cosign.
 - External C2SP witnesses (Section 8.1): an optional trailing list of `cosignature/v1`
   cosignatures, so witnesses outside the project protect against a split view (step 5b).
 
@@ -356,6 +357,8 @@ code shown (codes are used by the test vectors, Section 13):
    `witness_key_id` is the KeyId of a configured witness, the signature MUST verify and the
    witness MUST NOT appear twice (`Checkpoint.BadCosignature`); cosignatures from unknown keys
    are ignored; at least `q` distinct valid cosignatures are required (`Checkpoint.Quorum`).
+   Then every witness in `required_witnesses` (Section 11) MUST be among the counted
+   cosigners (`Checkpoint.RequiredWitness`).
    Each cosignature signs its own `timestamp`, which need not equal the checkpoint's and is
    not otherwise checked; freshness is judged on `checkpoint.timestamp` (step 6).
 
@@ -427,17 +430,18 @@ Clients are provisioned with (JSON form used by the prototype and the test vecto
   "pins": [{"domain": "example.org", "identity_id": "<hex>"}],
   "bootstrap": "domain-validated" | "pinned-only",
   "accept_transfers": true, "first_contact_requires_webpki": true,
+  "required_witnesses": ["<hex PublicKey>", ...],     // subset of W that must always cosign
   "external_witnesses": ["<C2SP verifier key>", ...],  // Section 8.1, type 0x04
   "external_quorum": 0, "max_external_age_secs": 3600 }
 ```
 
 Defaults when a field is absent: `max_checkpoint_age_secs` 3600, `max_clock_skew_secs` 60,
-`external_witnesses` empty, `external_quorum` 0 (step 5b skipped), `max_external_age_secs` 3600,
+`required_witnesses` empty, `external_witnesses` empty, `external_quorum` 0 (step 5b skipped), `max_external_age_secs` 3600,
 `bootstrap` pinned-only (the conservative default for configurations with explicit pins),
 `accept_transfers` and `first_contact_requires_webpki` true. Browsers SHOULD set
 `bootstrap` to domain-validated and keep `first_contact_requires_webpki`. A key in `log_key` or
-`witnesses` that does not parse makes the whole configuration invalid; so does an
-`external_witnesses` entry that is not a verifier key (c2sp.org/signed-note:
+`witnesses` that does not parse makes the whole configuration invalid; so does a
+`required_witnesses` entry that is not also in `witnesses` (compared as parsed keys, i.e. by KeyId; repeated entries count once), or an `external_witnesses` entry that is not a verifier key (c2sp.org/signed-note:
 `name "+" hex(key_id) "+" base64(0x04 || 32-byte Ed25519 key)` with signature type 0x04 only,
 lowercase 8-digit hex, canonical base64 and a matching key_id; the base64 part may itself
 contain `+`, so split on the first two `+` only; `name` is 1–255 bytes of UTF-8 with no
@@ -466,7 +470,7 @@ roots, and remembers `(size, log_root)` to detect a rewritten or shrunken log.
 
 # 13. Test Vectors
 
-`test-vectors/v0/vectors.json` in the prototype repository holds 32 verification cases for
+`test-vectors/v0/vectors.json` in the prototype repository holds 34 verification cases for
 Section 9.4, covering every error code. Each input has `host`, `cert` (base64 DER), `evidence`
 (base64; both base64 fields are decoded before step 1, and malformed base64 in either is
 `MalformedEvidence`), `now`, `webpki_ok`, `trust_json`

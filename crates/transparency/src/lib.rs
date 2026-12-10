@@ -51,6 +51,8 @@ pub enum CheckpointError {
     Quorum { need: u8, have: u8 },
     #[error("invalid or duplicate cosignature from a known witness")]
     BadCosignature,
+    #[error("a required witness did not cosign")]
+    RequiredWitness,
     #[error("insufficient external (C2SP) witness cosignatures: need {need}, have {have}")]
     ExternalQuorum { need: u8, have: u8 },
     #[error("invalid or duplicate cosignature from a known external witness")]
@@ -64,6 +66,9 @@ pub struct WitnessPolicy {
     pub log_key: PublicKey,
     pub witnesses: Vec<PublicKey>,
     pub quorum: u8,
+    /// Witnesses (members of `witnesses`) whose valid cosignature is required in addition to the
+    /// quorum, e.g. the site owner's own witness (roadmap M1).
+    pub required: Vec<PublicKey>,
     /// External C2SP witnesses (split-view protection from witnesses outside this project).
     pub external: c2sp::ExternalPolicy,
 }
@@ -157,6 +162,9 @@ pub fn verify_signed_checkpoint(sc: &SignedCheckpoint, p: &WitnessPolicy) -> Res
     let have = counted.len() as u8;
     if have < p.quorum {
         return Err(CheckpointError::Quorum { need: p.quorum, have });
+    }
+    if p.required.iter().any(|r| !counted.contains(&r.key_id())) {
+        return Err(CheckpointError::RequiredWitness);
     }
     Ok(have)
 }
@@ -472,6 +480,7 @@ mod tests {
             log_key: log_key.public_key().clone(),
             witnesses: wits.iter().map(|w| w.public_key().clone()).collect(),
             quorum: 3,
+            required: vec![],
             external: Default::default(),
         };
         let cp = log.checkpoint(T0 + 10);

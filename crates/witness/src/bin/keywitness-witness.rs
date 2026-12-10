@@ -8,7 +8,7 @@
 
 use keywitness_crypto::SigningKey;
 use keywitness_protocol::api::AddCheckpoint;
-use keywitness_protocol::hexfmt::pk_from_hex;
+use keywitness_protocol::hexfmt::{pk_from_hex, pk_to_hex};
 use keywitness_protocol::*;
 use keywitness_transparency::DcvPolicy;
 use keywitness_witness::{DnsTxt, Fault, SkipValidation, Witness, WitnessError};
@@ -29,12 +29,14 @@ struct Args {
     listen: String,
     #[arg(long, env = "NAME", default_value = "witness")]
     name: String,
+    /// Log origin (default: `origin` from TRUST_FILE).
     #[arg(long, env = "ORIGIN")]
-    origin: String,
+    origin: Option<String>,
     #[arg(long, env = "KEY_FILE")]
     key_file: String,
+    /// Log public key, hex (default: `log_key` from TRUST_FILE).
     #[arg(long, env = "LOG_KEY")]
-    log_key: String,
+    log_key: Option<String>,
     #[arg(long, env = "STATE_DIR", default_value = "/var/lib/keywitness")]
     state_dir: String,
     /// Enable the /lab/fault endpoint (laboratory only!).
@@ -151,6 +153,7 @@ async fn status(State(app): State<App>) -> Response {
     Json(json!({
         "name": g.name,
         "key_id": hex::encode(g.w.key.key_id()),
+        "public_key": pk_to_hex(g.w.key.public_key()),
         "suite": g.w.key.suite().name(),
         "size": g.w.size(),
         "last_checkpoint": g.w.last.as_ref().map(|c| json!({"size": c.size, "timestamp": c.timestamp, "log_root": hex::encode(c.log_root)})),
@@ -179,13 +182,46 @@ async fn fault(State(app): State<App>, body: String) -> Response {
     format!("{:?}", g.w.fault).into_response()
 }
 
+/// Load the witness key, or create one (Ed25519) on first start: owner-only file, written
+/// atomically, never overwritten.
+fn load_or_create_key(path: &str) -> anyhow::Result<SigningKey> {
+    match std::fs::read_to_string(path) {
+        Ok(s) => SigningKey::from_secret_bytes(&hex::decode(s.trim())?).map_err(|e| anyhow::anyhow!("{e}")),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            use std::os::unix::fs::OpenOptionsExt;
+            let k = SigningKey::generate(keywitness_crypto::Suite::Ed25519).map_err(|e| anyhow::anyhow!("{e}"))?;
+            let p = std::path::Path::new(path);
+            if let Some(d) = p.parent() {
+                std::fs::create_dir_all(d)?;
+            }
+            let tmp = p.with_extension("tmp");
+            let _ = std::fs::remove_file(&tmp);
+            let mut f = std::fs::OpenOptions::new().write(true).create_new(true).mode(0o600).open(&tmp)?;
+            f.write_all(hex::encode(k.to_secret_bytes()).as_bytes())?;
+            f.sync_all()?;
+            std::fs::hard_link(&tmp, p).map_err(|e| anyhow::anyhow!("{path}: {e}"))?; // fails if it appeared meanwhile
+            std::fs::remove_file(&tmp)?;
+            tracing::warn!("created a new witness key at {path}; back it up");
+            Ok(k)
+        }
+        Err(e) => Err(anyhow::anyhow!("{path}: {e}")),
+    }
+}
+
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     tracing_subscriber::fmt().with_env_filter(tracing_subscriber::EnvFilter::try_from_default_env().unwrap_or_else(|_| "info".into())).init();
     let a = Args::parse();
-    let key = SigningKey::from_secret_bytes(&hex::decode(std::fs::read_to_string(&a.key_file)?.trim())?)
-        .map_err(|e| anyhow::anyhow!("{e}"))?;
-    let mut w = Witness::new(key, pk_from_hex(&a.log_key)?, &a.origin);
+    let key = load_or_create_key(&a.key_file)?;
+    tracing::info!(public_key = %pk_to_hex(key.public_key()), "witness key (give this to the log operator)");
+    let trust: Option<serde_json::Value> = match &a.trust_file {
+        Some(f) => Some(serde_json::from_str(&std::fs::read_to_string(f)?)?),
+        None => None,
+    };
+    let from_trust = |k: &str| trust.as_ref().and_then(|t| t[k].as_str()).map(str::to_string);
+    let origin = a.origin.clone().or_else(|| from_trust("origin")).ok_or_else(|| anyhow::anyhow!("ORIGIN or TRUST_FILE required"))?;
+    let log_key = a.log_key.clone().or_else(|| from_trust("log_key")).ok_or_else(|| anyhow::anyhow!("LOG_KEY or TRUST_FILE required"))?;
+    let mut w = Witness::new(key, pk_from_hex(&log_key)?, &origin);
     let dv = match a.domain_validation.as_str() {
         "dns" => {
             let ip = match &a.dns_server {

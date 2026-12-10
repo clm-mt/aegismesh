@@ -240,3 +240,8 @@ Incident: a regex quoting error in the new nginx location made nginx restart-loo
 - Interop `interop/c2sp/litewitness.sh`: our log binary obtained cosignatures from litewitness (filippo.io/torchwood v0.11.0, independent Go implementation) at size 0 and after growing to 2 (RFC 6962 consistency proofs checked by litewitness); `keywitness-monitor` verified the external quorum: PASS ×3.
 - Vectors: 32 cases (4 new external-*). Independent Python verifier, extended from the draft by an isolated agent: 32/32; it found that draft step 5b said 72 bytes where the field is 76 (draft fixed; code was right) and 11 ambiguities, all resolved in -01 §8.1/§9.4/§11.
 - `cargo test --workspace --locked`: 104 passed, 0 failed.
+
+## Required witnesses / roadmap M1 (2026-12-10, ADR-0015)
+- Adversarial R01–R04 (`tests/adversarial/required.rs`): with the owner's witness required, a checkpoint without it is refused (RequiredWitness) even when the quorum is met; the log operator plus its three witnesses forging a state that authorises an attacker key is **accepted without** a required witness (R-WIT-1 made concrete) and **refused with** one, and the owner's validating witness refuses to cosign the forgery; a required witness not in `witnesses` makes the config invalid.
+- Vectors: 34 (`required-witness`, `required-witness-missing`). Python verifier (isolated agent, draft only): 34/34; it reported a typo and two clarifications, fixed in draft §11.
+- `scripts/owner-witness-demo.sh` (local log, operator witness, owner witness; real binaries): witnesses create owner-only keys on first start; app verifies with both cosignatures; owner witness stopped → log keeps publishing, app refuses (`Checkpoint(RequiredWitness)`): 4/4 PASS.

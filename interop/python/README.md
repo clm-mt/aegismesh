@@ -7,7 +7,7 @@ draft is enough to build an interoperable verifier. Its reports led to the clari
 It is not an outside implementation; those are still the goal (ROADMAP G5).
 
     pip install cryptography          # the only dependency (Ed25519)
-    python3 -I interop/python/run_vectors.py        # 32/32 expected
+    python3 -I interop/python/run_vectors.py        # 34/34 expected
 
 Ed25519 log/witness keys only (the test network's suites); ML-DSA and hybrid keys are reported as a
 configuration error. Not for production use.
@@ -56,3 +56,16 @@ The following points in the draft were ambiguous, underspecified or wrong. Where
     `Truncated` or `TrailingBytes`; these sub-reason names are informative and were chosen by this implementation.
 12. **Clock skew in 5b.** The cosignature time window uses `max_clock_skew_secs`, the same setting as step 6. The draft implies this
     but does not state it as a separate parameter. The window boundaries are inclusive (`<=`), as written.
+
+## 2026-12-10, required witnesses
+
+Added the Section 11 field `required_witnesses` and the last sentence of 9.4 step 5 (`Checkpoint.RequiredWitness`),
+from the draft and the vectors only. 34/34 pass. Ambiguities:
+
+1. **What "in `witnesses`" means (11).** Hex strings could differ in case while naming the same key. The code parses
+   each entry and compares keys by KeyId, the same identity step 5 uses for cosignatures.
+2. **Duplicate entries (11).** The field is a list but described as a subset. The code treats it as a set, so a
+   repeated entry is accepted and counted once.
+3. **Wording (11).** "an `required_witnesses` entry" should read "a `required_witnesses` entry".
+
+The order within step 5 is clear ("Then"): a bundle below quorum is `Checkpoint.Quorum` even if a required witness is missing.

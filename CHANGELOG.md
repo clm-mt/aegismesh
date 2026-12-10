@@ -1,4 +1,9 @@
 # Changelog
+## 0.6.0 — 2026-12-10
+- Roadmap v2 (ADR-0015): product track first (rotation-safe pinning for owners' own clients), browser standard as destination; scope freeze.
+- `required_witnesses` in trust policies (draft -01 §9.4 step 5, §11); adversarial R01–R04; 34 test vectors.
+- Witness creates its key on first start (owner-only) and reads origin/log key from its trust file; operator guide `deploy/witness/README.md`; `scripts/owner-witness-demo.sh`.
+- Product material: `docs/product/ONE-PAGER.md`, `docs/product/CONVERSATIONS.md`.
 ## 0.5.0 — 2026-12-10
 - Renamed AegisMesh → KeyWitness everywhere (labels `KeyWitness-v0`, magic `KWIT`, extension 0xFF4B); clean break.
 - Firefox add-on (verifier as WebAssembly), signed by Mozilla; one-click install from the demo site.

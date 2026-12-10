@@ -65,6 +65,7 @@ fn main() {
         log_key: log_key.public_key().clone(),
         witnesses: wit.iter().map(|w| w.public_key().clone()).collect(),
         quorum: 3,
+        required: vec![],
         external: Default::default(),
     };
     let mut log = LogState::new(ORIGIN);
