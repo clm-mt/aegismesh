@@ -30,7 +30,7 @@ macOS build needs a Mac/CI (approval). Desktop/Android builds are unsigned.
 **Firefox add-on (signed by Mozilla, unlisted):** https://keywitness.clm.mt/downloads/keywitness-firefox.xpi
 (v0.3.0, wasm verifier, 4/4 live checks). **Clean rename to KeyWitness (2026-12-10):** new wire labels
 (`KeyWitness-v0`, proof magic `KWIT`, TLS extension 0xFF4B), DNS `_keywitness`, path `/.well-known/keywitness`,
-new demo network and domain; earlier AegisMesh-era clients do not work with it.
+new demo network and domain; clients built before the rename do not work with it.
 
 Totals at last run (2026-12-10): 83/83 (after the rename); before: 81/81 automated tests (incl. C01–C12); earlier: 68/68 automated tests, demo OK, 10/10 live lab attacks, browser demo 3/3, cargo audit clean (277 crates).
 Site setup: `keywitness-server` with `DOMAIN` + `UPSTREAM` in front of any HTTP app (lab: stock nginx).
