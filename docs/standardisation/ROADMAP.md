@@ -83,6 +83,8 @@ identity did not authorise.
 - At least 2 witnesses and 1 log mirror operated by other organisations.
 - Independent security review (budget needed) and fuzzing in CI.
 - Formal models extended to certificate-key mode and first contact (ProVerif/TLA+).
+  **2026-12-10:** ProVerif: first contact holds with a compromised CA alone and with hijacked witness DNS
+  alone; with both, the attack is found (sanity check). CI runs tests + 4 fuzz targets on every push.
 - Exit: no single organisation can make browsers accept a key on its own.
 
 ### G5: A specification others can implement (2027)
@@ -90,6 +92,10 @@ identity did not authorise.
   private-use), `/.well-known/keywitness`, discovery (`_keywitness` TXT / HTTPS RR parameter),
   first-contact rule, raw-key mode as an option.
 - A second, independent verifier (e.g. Go) written from the draft alone; interop test suite.
+- **2026-12-10:** draft -01 written (certificate-key mode first, ordered algorithm with error codes, trust
+  config, log HTTP interface); 28 test vectors covering every error code; an isolated agent wrote a Python
+  verifier from the draft + vectors only (`interop/python/`): 12/12 on first run, 28/28 after the draft was
+  clarified from its report; runs in CI. Remaining for the exit: an implementation by an outside party.
 - Exit: two implementations agree on all test vectors.
 
 ### G6: IETF home (2027–2028)

@@ -8,7 +8,7 @@ fuzz_target!(|data: &[u8]| {
     let Ok(s) = std::str::from_utf8(data) else { return };
     match serde_json::from_str::<Value>(s) {
         Ok(Value::Object(mut m)) => {
-            let trust = std::env::var("KEYWITNESS_FUZZ_TRUST").unwrap_or_else(|_| "../lab/public-secrets/trust-dv.json".into());
+            let trust = std::env::var("KEYWITNESS_FUZZ_TRUST").unwrap_or_else(|_| "../lab/trust-public.json".into());
             m.insert("trust".into(), Value::String(trust));
             m.insert("store".into(), Value::String(String::new()));
             let _ = keywitness_verify::verify(&Value::Object(m));

@@ -16,6 +16,14 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo test --workspace --locked   # includes the published test vectors
+  interop:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install cryptography
+      - name: Independent Python verifier agrees with the published test vectors
+        run: python3 -I interop/python/run_vectors.py
   fuzz:
     runs-on: ubuntu-24.04
     timeout-minutes: 60

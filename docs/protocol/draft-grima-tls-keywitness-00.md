@@ -2,7 +2,7 @@
 title: "KeyWitness: Transparency-Anchored Persistent Domain Identities for TLS 1.3 Server Authentication"
 docname: draft-grima-tls-keywitness-00
 category: exp
-status: INTERNAL WORKING COPY — NOT SUBMITTED (requires approval before any external publication)
+status: SUPERSEDED by draft-grima-tls-keywitness-01 (kept for history)
 date: 2026-12-09
 ---
 

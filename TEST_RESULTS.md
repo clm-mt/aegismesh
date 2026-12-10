@@ -215,3 +215,15 @@ Incident: a regex quoting error in the new nginx location made nginx restart-loo
 | `.deb` (arm64) in ubuntu:20.04 (glibc 2.31) | installs, creates user + /etc/keywitness 0700, binary runs; clear error before `init` |
 | Bug found: self-signed mode wrote the TLS private key world-readable | fixed (0600, also on replace); regression test C15 |
 | Full workspace | 93/93 |
+
+## Draft -01, interoperability, formal, CI (2026-12-10, G4/G5)
+
+| Check | Result |
+|---|---|
+| Independent Python verifier (isolated agent; only draft -01 + vectors; no access to the Rust code) | 12/12 on the first vector set, first run; 11 spec ambiguities reported and fixed in -01 |
+| Same verifier after the spec revision, 28-case vector set (every error code, 3-leaf state tree, distinct cosignature timestamps, Ed25519/P-256/RSA) | 28/28 (re-run by us: `python3 -I interop/python/run_vectors.py`) |
+| ProVerif `certkey_firstcontact_ca` (CA key compromised + 1 witness) | accepted key ⇒ authorised: true; injective agreement: true |
+| ProVerif `certkey_firstcontact_dns` (witnesses' DNS view hijacked + 1 witness) | both true |
+| ProVerif `certkey_firstcontact_both` (sanity) | both false (attack found, as expected) |
+| GitHub Actions on the public repo, first run | tests pass; fuzz `verify_cert` aborted at start because its default trust file was a lab-only path (harness bug, not a verifier bug); fixed to `lab/trust-public.json` |
+| Full workspace | 93/93 |

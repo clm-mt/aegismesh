@@ -3,81 +3,6 @@
 version = 4
 
 [[package]]
-name = "keywitness-client"
-version = "0.1.0"
-dependencies = [
- "keywitness-crypto",
- "keywitness-protocol",
- "keywitness-transparency",
- "anyhow",
- "clap",
- "hex",
- "rustls",
- "serde",
- "serde_json",
- "thiserror",
-]
-
-[[package]]
-name = "keywitness-crypto"
-version = "0.1.0"
-dependencies = [
- "aws-lc-rs",
- "hex",
- "thiserror",
-]
-
-[[package]]
-name = "keywitness-fuzz"
-version = "0.0.0"
-dependencies = [
- "keywitness-client",
- "keywitness-protocol",
- "keywitness-verify",
- "libfuzzer-sys",
- "serde_json",
-]
-
-[[package]]
-name = "keywitness-identity"
-version = "0.1.0"
-dependencies = [
- "keywitness-crypto",
- "keywitness-protocol",
- "thiserror",
-]
-
-[[package]]
-name = "keywitness-protocol"
-version = "0.1.0"
-dependencies = [
- "keywitness-crypto",
- "hex",
- "thiserror",
-]
-
-[[package]]
-name = "keywitness-transparency"
-version = "0.1.0"
-dependencies = [
- "keywitness-crypto",
- "keywitness-identity",
- "keywitness-protocol",
- "thiserror",
-]
-
-[[package]]
-name = "keywitness-verify"
-version = "0.1.0"
-dependencies = [
- "keywitness-client",
- "keywitness-protocol",
- "anyhow",
- "hex",
- "serde_json",
-]
-
-[[package]]
 name = "anstream"
 version = "1.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -308,6 +233,81 @@ checksum = "1c00acbd29eabad4a2392fa0e921c874934dbbf4194312ad20f04a0ed67a3cb3"
 dependencies = [
  "getrandom 0.4.4",
  "libc",
+]
+
+[[package]]
+name = "keywitness-client"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "hex",
+ "keywitness-crypto",
+ "keywitness-protocol",
+ "keywitness-transparency",
+ "rustls",
+ "serde",
+ "serde_json",
+ "thiserror",
+]
+
+[[package]]
+name = "keywitness-crypto"
+version = "0.1.0"
+dependencies = [
+ "aws-lc-rs",
+ "hex",
+ "thiserror",
+]
+
+[[package]]
+name = "keywitness-fuzz"
+version = "0.0.0"
+dependencies = [
+ "keywitness-client",
+ "keywitness-protocol",
+ "keywitness-verify",
+ "libfuzzer-sys",
+ "serde_json",
+]
+
+[[package]]
+name = "keywitness-identity"
+version = "0.1.0"
+dependencies = [
+ "keywitness-crypto",
+ "keywitness-protocol",
+ "thiserror",
+]
+
+[[package]]
+name = "keywitness-protocol"
+version = "0.1.0"
+dependencies = [
+ "hex",
+ "keywitness-crypto",
+ "thiserror",
+]
+
+[[package]]
+name = "keywitness-transparency"
+version = "0.1.0"
+dependencies = [
+ "keywitness-crypto",
+ "keywitness-identity",
+ "keywitness-protocol",
+ "thiserror",
+]
+
+[[package]]
+name = "keywitness-verify"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "hex",
+ "keywitness-client",
+ "keywitness-protocol",
+ "serde_json",
 ]
 
 [[package]]

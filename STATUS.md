@@ -15,7 +15,7 @@ rejected; authorised rotation keeps the identity. Works in-process and in the Do
 | 6 Recovery & agility | Done in state machine + tests; live recovery CLI present, untested end-to-end |
 | 7 Formal | TLA+ quorum safety (TLC) + ProVerif authentication/injective agreement, with sanity counter-models |
 | 8 Browser | **Working in unmodified Chromium via the local gateway** (`*.localhost`, no CA, no proxy settings): docs/browser-integration/GATEWAY.md, `make browser-demo` 3/3. Native support: plan only (host cannot build Chromium) |
-| 9 Standardisation | draft-grima-tls-keywitness-00 internal working copy (not submitted) |
+| 9 Standardisation | draft-grima-tls-keywitness-01 (internal, not submitted); 28 test vectors; independent Python verifier agrees 28/28 |
 | Bootstrap/transfer | Done (ADR-0009): witness-quorum DNS attestations, DV first contact, 30-day transfers; B01–B12 + live L7 |
 
 **Certificate-key mode (ADR-0011) is live** at https://keywitness.clm.mt: stock nginx + Let's Encrypt

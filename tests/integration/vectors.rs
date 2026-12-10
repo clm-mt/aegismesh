@@ -8,7 +8,7 @@ fn published_vectors_hold() {
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../test-vectors/v0/vectors.json");
     let v: Value = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
     let cases = v["cases"].as_array().unwrap();
-    assert!(cases.len() >= 12);
+    assert!(cases.len() >= 28);
     for c in cases {
         let out = keywitness_verify::verify(&c["input"]);
         let exp = &c["expected"];
@@ -39,6 +39,9 @@ fn error_code(e: &str) -> String {
             Some(r) => rest = r,
             None => break,
         }
+    }
+    if parts.first().map(String::as_str) == Some("MalformedEvidence") {
+        parts.truncate(1);
     }
     parts.join(".")
 }

@@ -10,7 +10,7 @@ use std::sync::{Mutex, OnceLock};
 fn policy() -> &'static ClientPolicy {
     static P: OnceLock<ClientPolicy> = OnceLock::new();
     P.get_or_init(|| {
-        let path = std::env::var("KEYWITNESS_FUZZ_TRUST").unwrap_or_else(|_| "../lab/public-secrets/trust-dv.json".into());
+        let path = std::env::var("KEYWITNESS_FUZZ_TRUST").unwrap_or_else(|_| "../lab/trust-public.json".into());
         ClientPolicy::load(&path).expect("set KEYWITNESS_FUZZ_TRUST to a trust file")
     })
 }
