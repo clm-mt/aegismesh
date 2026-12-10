@@ -46,7 +46,7 @@ Fuzzing: `cd fuzz && cargo +nightly fuzz run -O verify_cert` (see TEST_RESULTS.m
 | Why was it built this way? | DECISIONS.md (ADRs) |
 | What was actually tested, with what result? | TEST_RESULTS.md |
 | Formal models | formal/ (TLA+, ProVerif) |
-| How browsers use it | docs/browser-integration/CERTIFICATE-KEY-MODE.md |
+| How browsers use it | docs/browser-integration/CERTIFICATE-KEY-MODE.md; browser sources: [aegismesh-min](https://github.com/clm-mt/aegismesh-min) (desktop), [aegismesh-fulguris](https://github.com/clm-mt/aegismesh-fulguris) (Android) |
 | Run it on your own server | deploy/README.md |
 | Where it is going | docs/standardisation/ROADMAP.md |
 
