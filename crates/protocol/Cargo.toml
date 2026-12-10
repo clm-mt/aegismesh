@@ -1,0 +1,14 @@
+[package]
+name = "aegis-protocol"
+description = "AegisMesh wire formats: canonical encoding of identity events, state, checkpoints and evidence bundles"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+aegis-crypto.workspace = true
+thiserror.workspace = true
+hex.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true

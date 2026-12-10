@@ -1,0 +1,174 @@
+# Test results (actual runs, 2026-12-09, host: aarch64, 2 vCPU, 11 GB, Ubuntu 24.04, rustc 1.100.1)
+
+## Automated suites — `make test` (`cargo test --workspace --release`)
+| Suite | Result |
+|---|---|
+| aegis-crypto unit (suites, hybrid AND, anti-stripping, SPKI/PKCS#8) | 5 passed |
+| aegis-protocol unit (SPKI prefixes vs AWS-LC, DNS canonical form, round-trip, trailing bytes) | 3 passed |
+| aegis-identity unit + property (64 cases each) | 17 passed |
+| aegis-transparency unit + property (RFC 9162 proofs n≤40, tamper prop-test, quorum, state proofs) | 5 passed |
+| tests/integration/milestone.rs (real TLS 1.3 over loopback) | 5 passed |
+| tests/adversarial/matrix.rs (S01–S19 + witness + fuzz-like) | 21 passed |
+| tests/adversarial/bootstrap.rs (B01–B12 domain validation, transfer) | 12 passed |
+| tests/adversarial/certkey.rs (C01–C14 certificate-key mode, stock-server raw key, multi-channel first contact; ADR-0011–0013) | 14 passed |
+| **Total (2026-12-10, release)** | **83 passed, 0 failed** |
+
+## Adversarial matrix (mission §11)
+| ID | Scenario | Expected | Observed |
+|---|---|---|---|
+| S01 | Valid identity + authorised key | accept | accept |
+| S02 | Unknown identity / other identity's evidence / second genesis for domain | reject | `UnknownIdentity` / `DomainMismatch` / `DomainTaken` |
+| S03 | Unauthorised server key (Ed25519 and ML-DSA) with genuine evidence | reject | `UnauthorisedKey` |
+| S04 | Stolen single controller; tampered log entry | reject | log `InsufficientApprovals`; witness `InvalidEntry` |
+| S05 | 2 of 4 cosignatures; forged cosignatures from rogue keys | reject | `Quorum` |
+| S06 | Authorised rotation (Ed25519 → ML-DSA-65), overlap | accept, same identity | accept |
+| S07 | Revoked key with fresh evidence | reject | `UnauthorisedKey` |
+| S08 | Replay of historical evidence | reject | `Rollback`; `StaleCheckpoint` after window |
+| S09 | Split view by malicious log | no split with f≤1; f=2 split detectable | as expected; `detect_equivocation` names exactly the 2 culprits |
+| S10/11 | DNS hijack + compromised Web PKI CA cert | reject (legacy client is fooled) | legacy accepts; AegisMesh rejects |
+| S12 | TLS 1.2 server / X.509-only / evidence stripped | reject | handshake failure / failure / `NoEvidence` |
+| S13 | One witness offline | continue | accept with 3 cosignatures; witness catches up |
+| S14 | Quorum loss | old evidence until max age, then fail closed | as expected |
+| S15 | Partition of log from 2 witnesses | no valid checkpoint; heals | as expected |
+| S16 | Recovery after controller compromise | succeeds after delay, identity unchanged; stolen op key rejected | as expected |
+| S17 | Malicious recovery (1 key, fake policy, controllers-only) | reject | rejected |
+| S18 | Algorithm migration classical → hybrid/ML-DSA | identity continuity | as expected |
+| S19 | Clock manipulation (future/past client, expired key) | reject | `StaleCheckpoint` / `FutureCheckpoint` / `KeyNotValidNow` |
+
+## Bootstrap and transfer (tests/adversarial/bootstrap.rs)
+| ID | Scenario | Expected | Observed |
+|---|---|---|---|
+| B01 | No pin, `domain-validated` policy (verifier + real TLS) | accept, then learned pin | `first-contact` → `learned` |
+| B02 | No pin, `pinned-only` | reject | `UnknownIdentity` |
+| B03 | Genesis with no DNS proof, accepted by malicious log | never cosigned | 4/4 witnesses `DomainValidation` |
+| B04 | DNS hijacker: plain genesis / superseding genesis / finalize after owner restores DNS | refused / pending, rejected by clients / not attested | `DomainTaken` / `NotBound("transfer-pending")` / 4/4 refuse; owner works throughout |
+| B05 | Second concurrent transfer | reject | `TransferInProgress` |
+| B06 | Finalize before 30 days | reject | `TransferNotDue` |
+| B07 | Completed transfer | followed; old identity dead | `transfer` → `learned`; old `NotBound("superseded")`; old cannot submit events |
+| B08 | Transfer with `accept_transfers=false` | reject | `IdentityMismatch` |
+| B09 | Previous owner replays still-fresh pre-transfer evidence to a learned client | reject | `DomainRollback` |
+| B10 | Learned pins survive restart (file store) | persist | `learned` after reload |
+| B11 | Split-view DNS (1 of 4 witnesses sees no record) | accepted, no stall | 3 attestations; all 4 witnesses cosign |
+| B12 | 2-of-4 attestations / replayed onto other identity / tampered / duplicate | reject | 4/4 witnesses refuse; duplicates fail decoding |
+
+Residual (documented, not tested as "secure"): a fresh client with no history accepts
+pre-transfer evidence until it is older than max age (same window as R-REV-1).
+
+**Findings during testing:** (1) mutation fuzzing showed redundant *invalid* cosignatures were
+tolerated (malleable evidence) → verifier now rejects invalid/duplicate cosignatures from known
+witnesses (fixed, regression test). (4) Review of the first bootstrap implementation found
+that live DNS checks during cosigning let anyone stall the log by submitting a genesis for a
+domain without the TXT record, and let split-view DNS strand witnesses → DNS moved to
+submission-time signed attestations, verified offline (ADR-0009, B11, B12, L7). (2) Design review found the original "Frozen" recovery state
+could deadlock the owner → replaced by single contest (ADR-0008). (3) Fresh clients accept a
+revoked key until evidence is older than max age — documented limit (R-REV-1), test M7.
+
+## Live laboratory — `make demo` (output: reports/demo-20261209.txt)
+Docker Compose, 13 containers (incl. CoreDNS for the lab zone), internal network. Demo step 1b:
+a client with no pin authenticates via witness-validated DNS (`first-contact`, then `learned`). Observed: TLS 1.3, `TLS13_AES_256_GCM_SHA384`,
+`X25519MLKEM768`, raw public key, 4/4 cosignatures, 96 ms first handshake (container cold path);
+rotation kept identity `39405996…`; impostor-key → `UnauthorisedKey`; rogue-CA X.509 → `HandshakeFailure`;
+witness-2 offline → accepted with 3 cosignatures.
+Live attacks `make attack-test` → reports/lab-attacks-20261209.txt: **10/10 PASS** (re-run after the bootstrap change; L7 = genesis without DNS proof refused at submission and the log keeps publishing) (lone compromised controller cannot authorise; key and rogue-CA impostors rejected; one malicious witness tolerated; 2 witnesses down → rotation fails closed while existing evidence works within max age; witness crash/restart replays from disk and rejoins). First run had 2 FAILs caused by test ordering/timing (a blocked 120 s call outlived the 120 s max age — correct fail-closed behaviour), fixed in the script.
+
+## Browser (2026-12-10) — `make browser-demo` → reports/browser/
+Unmodified Chromium 159 (Chrome for Testing), no CA installed, no proxy configured, opening
+`http://shop.aegis.test.localhost:7777/` → aegis-gateway → AegisMesh TLS → aegis-server → stock nginx.
+| ID | Check | Result |
+|---|---|---|
+| B-1 | Site served with `x-aegismesh-*` identity headers (4/4 witnesses) | PASS |
+| B-2 | Verification bar injected; page reads it (screenshot 1-verified.png) | PASS |
+| B-3 | Visitor DNS hijacked to impostor (:7778) → 502 refusal, plain-language reason, no bypass (2-hijacked.png) | PASS |
+Regression after the change: 68/68 tests, demo OK, 10/10 live attacks (reports/*-20261210.txt). `cargo audit`: no advisories (reports/cargo-audit-20261210.txt).
+
+## Long-term simulation — `make sim` → reports/sim-20261209.md
+60 identities × 20 years, all signatures real: weekly key rotation, yearly controller rotation, migration to hybrid
+ML-DSA controllers at year 10, 2 %/year transfers (20 completed). Measured:
+- Evidence bundle **constant ≈1.2 KB** over 20 years (state proof 6→7 hashes); state per identity constant (366 B).
+- Log growth ≈60 KB/identity-year with Ed25519 controllers, ≈380 KB/identity-year after the hybrid migration
+  (weekly rotation events carry two ~3.4 KB hybrid approvals). At 10 M domains: ≈0.6 TB/yr classical, ≈3.8 TB/yr hybrid.
+- State-tree scaling (full rebuild per checkpoint): 1k ids 3.6 ms / 10k 34.5 ms / 100k 173 ms checkpoint;
+  evidence generation 5.6 / 72.7 / 336 ms → linear, **not viable at 10 M without an incremental tree (R-SCALE-1 confirmed)**.
+- **After incremental tree (2026-12-10):** cached leaf hashes + cached levels + log frontier → checkpoint 0.2 / 2.5 / 28.2 ms, evidence <0.1 ms at all sizes (reports/sim-scaling-incremental-20261210.md). New unit test checks roots and proofs equal RFC 9162 for n = 0..69.
+
+## Formal
+- TLA+ `formal/tla/WitnessQuorum.tla` (TLC 1.8.0, exhaustive): n=4,q=3,f=1 **no violation** (108 states);
+  n=4,q=3,f=2 **NoSplitView violated** (expected); n=7,q=5,f=2 **no violation** (3,888 states). Output: reports/tlc-witness-quorum.txt.
+- ProVerif 2.05 `formal/proverif/aegis_auth.pv`: no unauthorised key accepted and injective client/server agreement **true** with 1 controller + 1 witness compromised; **false** in the 2-controller sanity model (attack found). Abstractions: formal/README.md. Output: reports/proverif-20261209.txt.
+
+## Benchmarks — `make benchmark` (reports/bench-20261209.md, env: reports/bench-env.txt)
+Shared, noisy 2-core host; loopback; treat as indicative.
+| Case | median ms | server→client bytes |
+|---|---|---|
+| X.509 ECDSA-P256 leaf+intermediate (no SCT/OCSP) | 15.8 | 2297 |
+| AegisMesh RPK Ed25519 | 5.0 | 2390 |
+| AegisMesh RPK ML-DSA-65 | 5.4 | 7565 |
+| AegisMesh full PQ (ML-DSA witnesses) | 3.9 | 23812 |
+Evidence bundle: 943 B (Ed25519 witnesses), 17,168 B (ML-DSA-65 witnesses); verify ≈0.4–0.5 ms.
+AuthorizeKey (2 hybrid signatures + validation) 3.7 ms; 4-witness checkpoint 12.3 ms; hybrid event 6,931 B.
+
+## Reproduce
+```bash
+make test; make demo; make benchmark
+java -cp ~/.local/share/tla/tla2tools.jar tlc2.TLC -config formal/tla/f1.cfg -deadlock formal/tla/WitnessQuorum.tla
+```
+
+## Certificate-key mode, live (2026-12-10, public demo aegis-demo.clm.mt)
+Stock nginx + Let's Encrypt certificate (ECDSA P-256) + `aegis-agent`; proof served at `/.well-known/aegismesh`.
+| Check | Observed |
+|---|---|
+| Agent binds the LE certificate key, retires the previous raw key | bound in 2.9 s; old key revoked |
+| `aegis-verify`: real leaf certificate from the public IP + public proof | `ok`, 4/4 witnesses, first-contact |
+| `aegis-verify`: rogue self-signed certificate for the same name + genuine proof | `UnauthorisedKey` |
+| `aegis-verify`: proof for another host | `DomainMismatch` |
+| `aegis-verify` (x86_64 build, emulated): proof 334 s old | `StaleCheckpoint` (max 120 s) |
+| Min (Electron 45, Chromium TLS) opening the public site | green shield; page loads (reports/browser/certkey/min-public-verified.png) |
+| Min with the name mapped to a local impostor holding its own certificate | refused, error page explains `UnauthorisedKey` (min-hijack-refused.png) |
+Android (Fulguris) build: see STATUS.md; not exercised on a device (no device or emulator on this host).
+
+## Stage 3 on stock nginx (ADR-0012, 2026-12-10, local ports only)
+| Check | Observed |
+|---|---|
+| nginx:1.27-alpine + rpk_shim.so, ordinary client (curl) | X.509 chain, 200, verified |
+| same server, OpenSSL 3.3 `s_client -enable_server_rpk` | "Server-to-client raw public key negotiated" |
+| `aegis-client` (raw key only) + proof from /.well-known | authenticated, TLS 1.3, ECDSA-P256, 4/4 witnesses, 200 OK; median 7.4 ms (n=5) |
+| impostor nginx+shim with its own key, genuine proof | `UnauthorisedKey` |
+| no proof | `NoEvidence` |
+| bound key wrapped in an expired, self-signed, wrong-name certificate | authenticated (certificate contents unused) |
+
+## Live: stock nginx 1.31.4 + shim, in-band proof, ML-KEM (2026-12-10)
+| Check | Observed |
+|---|---|
+| `aegis-client` → 130.61.140.32:443, no evidence file | authenticated, TLS 1.3, X25519MLKEM768, ECDSA-P256 raw key, 4/4 witnesses, 200 OK; median 7.0 ms (n=5) |
+| curl (system OpenSSL 3.0) via public DNS | Let's Encrypt chain verified, 200 |
+| OpenSSL 3.5 ordinary client | X.509 verified, group X25519MLKEM768 |
+| Packaged Min (cert-key mode) | green shield (min-on-shim-nginx.png) |
+| Local impostor (same image, own key, genuine proof in-band) | `UnauthorisedKey` |
+
+## Multi-channel first contact, Min against the live site (ADR-0013)
+| Check (fresh profile) | Observed |
+|---|---|
+| aegis-demo.clm.mt (LE valid + witness-validated) | verified, host learned (min-first-contact-multichannel.png) |
+| impostor with self-signed cert for the name | `FirstContactNeedsWebPki`, nothing learned (min-first-contact-impostor.png) |
+
+## Fuzzing (2026-12-10, cargo-fuzz 0.13.2 / libFuzzer, nightly, 600 s per target, 4 in parallel on aarch64)
+
+Seeds: the live site's certificate and proof (`verify_cert`/`verify_json` seeds verify OK, so mutations reach
+signature, Merkle and policy checks). `verify_json` pins `trust`/`store` so the fuzzer cannot touch files.
+
+| Target | Runs | Coverage | Crashes |
+|---|---|---|---|
+| `x509_leaf` (leaf DER reader, `op_key_kind`, PEM, base64 round-trip) | 7.9 M | 371 | 0 |
+| `evidence_decode` (EvidenceBundle, canonical re-encode) | 12.8 M | 734 | 0 |
+| `verify_cert` (full certificate-key verification, real trust anchors) | 4.5 M | 1384 | 0 |
+| `verify_json` (browser entry point: desktop helper / Android JNI) | 2.2 M | 3064 | 0 |
+
+Three "slow-unit" reports were written while Docker builds ran on the host; re-run in isolation they take 0–1 ms (host contention, not a finding).
+Reproduce: `cd fuzz && cargo +nightly fuzz run -O <target> corpus/<target> -- -max_total_time=600` (verify targets read `../lab/public-secrets/trust-dv.json` or `AEGIS_FUZZ_TRUST`).
+
+## Automatic renewal live (2026-12-10): nginx ACME module, TLS-ALPN-01
+
+- Offline first: Pebble + shim nginx image: issued over TLS-ALPN-01 on 443; served cert = issued cert; RPK negotiated with the same key; X25519MLKEM768; fallback map serves the old certificate while none is issued (CA unreachable).
+- Live: Let's Encrypt (YE2) issued within seconds of recreating `web`; agent (`CERT=/srv/acme`) bound new ECDSA-P256 key `cee4dc27…` in 1.9 s and retired `f7821d3c…`; state_seq 49, 4/4 cosignatures.
+- `aegis-verify` (cert from the wire + live proof): ok, 4 witnesses. `aegis-client` raw-key path to 130.61.140.32: TLS 1.3, 4/4, trust_basis learned. curl WebPKI: 200, verify 0.
+- `cargo test --release --workspace`: 83 passed, 0 failed.

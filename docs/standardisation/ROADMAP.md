@@ -1,0 +1,89 @@
+# Road to a browser standard (2026-12-10)
+
+AegisMesh becomes a standard only if (1) browsers can ship it without breaking anything,
+(2) site owners can turn it on with almost no effort, (3) independent people have tested,
+attacked and reimplemented it, and (4) an IETF working group owns the specification.
+Every goal below serves one of those four. It is a multi-year path; dates are targets, not promises.
+
+## Rule zero: simplicity
+
+Anything that makes the following harder needs a very strong reason.
+
+| Who | What it must take |
+|---|---|
+| End user | Nothing. No prompts, no settings, no new words. Green lock when verified; a plain-language refusal page when not. |
+| Site owner | Keep the web server and certificate. One add-on line or one package; no new port, no DNS API token, no renewal chores. |
+| Tester | One download, one URL; a page that shows a refusal as well as a success. |
+| Researcher | `git clone` → `make test`; one command for a full local network; test vectors without running anything. |
+| Implementer | The draft alone is enough to build an interoperable verifier. |
+
+## Positioning (what we ask the world to accept)
+
+Not "replace certificates" (that would face ecosystem-wide resistance). The ask is narrower:
+**transparency-backed key continuity for a domain**. Certificates keep working. A site can
+additionally commit, in a public witnessed log, which keys it authorises; supporting browsers
+refuse any other key, even one a CA signed. This is what HPKP tried, without its failure modes:
+keys can be recovered and rotated by quorum, everything is publicly logged, nothing is
+remembered from a single bad response, and first contact still needs the normal checks
+(ADR-0013). A raw-key mode without any CA (RFC 7250) is the optional later step.
+
+## Goals
+
+### G1: Open for testing (now – Q1 2027)
+- Public source repository, Apache-2.0, with issue tracker. **Done 2026-12-10** (see README).
+- `TESTING.md`: 2-minute tester path and 10-minute researcher path. **Done 2026-12-10.**
+- Green lock on Android fixed (toolbar colour filter overrode it). **Done 2026-12-10.**
+- Public read-only log endpoints (checkpoints, inclusion proofs, identity state) so anyone can monitor.
+- A deliberate impostor page (valid CA certificate, wrong key) that AegisMesh browsers refuse.
+- Published test vectors (valid/invalid evidence bundles + expected verdicts) generated from the test suite.
+- Exit: at least 3 people outside CLM have run it and filed issues.
+
+### G2: The lowest-friction client (Q1 2027)
+- Firefox add-on prototype: Firefox exposes the server certificate to extensions
+  (`webRequest.getSecurityInfo`) and lets them cancel a request, so testers need no custom browser.
+  Verifier as a native-messaging helper first (it already exists), WASM later if the crypto rules allow.
+- Keep Min (desktop) and Fulguris (Android) as reference clients; signed builds when there is a budget.
+- Exit: an ordinary Firefox user tests it with one install.
+
+### G3: Self-serve site onboarding (Q1–Q2 2027)
+- `aegis-agent init <domain>`: creates the identity, prints the one DNS TXT record to add, waits
+  for the witness quorum, then runs as today. Rate-limited, test-log only.
+- Packages: Docker image, `.deb`, systemd unit; documented for nginx (ACME module), Caddy, Apache + certbot.
+- Exit: 10 outside sites in the test log without our help.
+
+### G4: Credible, independent trust (2027)
+- Adopt the C2SP formats (`tlog-checkpoint`, `signed-note`, `tlog-cosignature`) for checkpoints and
+  cosignatures so the existing public witness networks can cosign our log. This turns *simulated*
+  witness independence into *real* independence with the least new infrastructure.
+- At least 2 witnesses and 1 log mirror operated by other organisations.
+- Independent security review (budget needed) and fuzzing in CI.
+- Formal models extended to certificate-key mode and first contact (ProVerif/TLA+).
+- Exit: no single organisation can make browsers accept a key on its own.
+
+### G5: A specification others can implement (2027)
+- Draft -01: certificate-key mode as the main mode, in-band proof extension (now 0xAE57,
+  private-use), `/.well-known/aegismesh`, discovery (`_aegismesh` TXT / HTTPS RR parameter),
+  first-contact rule, raw-key mode as an option.
+- A second, independent verifier (e.g. Go) written from the draft alone; interop test suite.
+- Exit: two implementations agree on all test vectors.
+
+### G6: IETF home (2027–2028)
+- Submit as an individual Internet-Draft; present at SECDISPATCH to find the right home (TLS WG for the
+  extension; related work: PLANTS / Merkle Tree Certificates, KEYTRANS, CT successors).
+- Engage those groups early; reuse their structures where possible instead of competing.
+- Request IANA code points once a WG adopts it.
+- Exit: WG adoption.
+
+### G7: Server and library support upstream (2027–2028)
+- nginx directive replacing the LD_PRELOAD shim (`ssl_server_cert_type`, proof file); Caddy module;
+  rustls/OpenSSL/BoringSSL APIs for the extension where needed.
+- Exit: one mainstream server supports it without patches.
+
+### G8: Browsers (2028+)
+- Data from G1–G7 (deployments, incidents, measured breakage = 0) presented to Chromium, Firefox and
+  WebKit security teams; experiment behind a flag; then a default-off feature; then default-on for
+  sites that opt in.
+- Exit: one major browser ships it behind a flag.
+
+## What we will not do
+Invent cryptography; claim zero risk; claim simulated independence is real; make users decide anything.

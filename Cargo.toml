@@ -1,0 +1,39 @@
+[workspace]
+resolver = "2"
+members = ["crates/crypto", "crates/protocol", "crates/identity", "crates/transparency", "crates/client", "crates/server", "crates/witness", "crates/log", "crates/controller", "crates/recovery", "crates/gateway",
+    "crates/verify", "tests"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+
+[workspace.dependencies]
+aws-lc-rs = "1.19"
+rustls = { version = "0.23.48", default-features = false, features = ["aws_lc_rs", "std", "logging", "tls12"] }
+tokio = { version = "1", features = ["full"] }
+tokio-rustls = { version = "0.26", default-features = false, features = ["aws_lc_rs"] }
+axum = "0.8"
+reqwest = { version = "0.12", default-features = false, features = ["json"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+hex = "0.4"
+anyhow = "1"
+thiserror = "2"
+clap = { version = "4", features = ["derive", "env"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+proptest = "1"
+aegis-crypto = { path = "crates/crypto" }
+aegis-protocol = { path = "crates/protocol" }
+aegis-identity = { path = "crates/identity" }
+aegis-transparency = { path = "crates/transparency" }
+aegis-witness = { path = "crates/witness" }
+aegis-client = { path = "crates/client" }
+aegis-server = { path = "crates/server" }
+
+[profile.release]
+debug = 1
+
+[patch.crates-io]
+rustls = { path = "third_party/rustls" }

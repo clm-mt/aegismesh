@@ -1,0 +1,14 @@
+[package]
+name = "aegis-identity"
+description = "AegisMesh identity state machine: the single definition of an authorised identity transition"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+aegis-crypto.workspace = true
+aegis-protocol.workspace = true
+thiserror.workspace = true
+
+[dev-dependencies]
+proptest.workspace = true

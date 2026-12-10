@@ -1,0 +1,4 @@
+PASS  B-1 gateway serves the site with verified identity headers
+PASS  B-2 page carries the AegisMesh verification bar
+PASS  B-3 hijacked DNS -> refused, 502, no content from impostor
+Chromium: Google Chrome for Testing 159.0.8154.6   screenshots in reports/browser/

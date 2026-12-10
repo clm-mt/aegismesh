@@ -1,0 +1,21 @@
+[package]
+name = "aegis-gateway"
+description = "AegisMesh browser gateway: lets any unmodified browser reach AegisMesh sites over verified TLS via *.localhost"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+aegis-client = { path = "../client" }
+aegis-protocol.workspace = true
+aegis-witness = { path = "../witness" }
+serde_json.workspace = true
+rustls.workspace = true
+tokio.workspace = true
+axum.workspace = true
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-manual-roots-no-provider"] }
+anyhow.workspace = true
+hex.workspace = true
+clap.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true

@@ -1,0 +1,55 @@
+
+=== 1. Authenticated TLS 1.3 to shop.aegis.test (raw public key, no X.509) ===
+{
+  "authenticated": true,
+  "checkpoint_age_secs": 2,
+  "checkpoint_size": 7,
+  "cipher_suite": "Some(TLS13_AES_256_GCM_SHA384)",
+  "domain": "shop.aegis.test",
+  "handshake_ms": 65.912571,
+  "http_status_line": "HTTP/1.1 200 OK",
+  "identity_id": "5851f8e7d86dbdd2f7ba83d883b577cd529548ea0d7398d972683609e9de9111",
+  "identity_status": "active",
+  "key_exchange": "Some(X25519MLKEM768)",
+  "operational_key_not_after": 1796854949,
+  "operational_key_suite": "Ed25519",
+  "server_auth": "RFC 7250 raw public key + AegisMesh evidence (no X.509)",
+  "state_seq": 6,
+  "tls_version": "Some(TLSv1_3)",
+  "trust_basis": "pinned",
+  "witness_cosignatures": 4
+}
+
+=== 1b. First contact without any pin: identity bound to the domain by witness-validated DNS ===
+  "authenticated": true,
+  "identity_id": "5851f8e7d86dbdd2f7ba83d883b577cd529548ea0d7398d972683609e9de9111",
+  "trust_basis": "learned",
+  "trust_basis": "learned",
+
+=== 2. Automatic, quorum-authorised key rotation (identity unchanged) ===
+rotated
+  "authenticated": true,
+  "identity_id": "5851f8e7d86dbdd2f7ba83d883b577cd529548ea0d7398d972683609e9de9111",
+  "state_seq": 7,
+  "witness_cosignatures": 4
+
+=== 3. DNS hijack: impostor presents its own key + the victim's genuine evidence ===
+  "authenticated": false,
+  "error": "invalid peer certificate: Other(OtherError(UnauthorisedKey))",
+
+=== 4. DNS hijack + compromised Web PKI CA certificate ===
+  "authenticated": false,
+  "error": "received fatal alert: HandshakeFailure",
+
+=== 5. One witness offline: service continues (3 of 4) ===
+Offline
+  "authenticated": true,
+  "witness_cosignatures": 3
+None
+
+=== 6. Single stolen controller cannot authorise keys ===
+Compromised
+log size 9
+Honest
+
+Demo complete. Live state: docker compose -f lab/docker-compose.yml exec client curl -s http://log:8000/v0/status

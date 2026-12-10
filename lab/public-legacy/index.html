@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AegisMesh demo: open this site in an AegisMesh browser</title>
+<style>
+  body { margin:0; font:17px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif; color:#14201b; background:#fbfcfb; }
+  main { max-width:44rem; margin:0 auto; padding:3rem 1.25rem 4rem; }
+  h1 { font-size:2rem; line-height:1.2; margin:0 0 .5rem; }
+  .lede { color:#5b6b63; margin:0 0 2rem; }
+  h2 { font-size:1.15rem; margin:2.25rem 0 .5rem; }
+  table { border-collapse:collapse; width:100%; font-size:.95rem; }
+  td, th { text-align:left; padding:.5rem .6rem; border-bottom:1px solid #dfe7e3; }
+  code { font-family:ui-monospace,Menlo,monospace; font-size:.9em; word-break:break-all; }
+  .note { background:#fff7e0; border:1px solid #f1dc9c; padding:.8rem 1rem; border-radius:8px; font-size:.95rem; }
+  a { color:#0b7a55; }
+</style>
+</head>
+<body>
+<main>
+  <h1>You reached this site the old way</h1>
+  <p class="lede">Your browser connected with an ordinary certificate from a certificate authority. Browsers with
+  AegisMesh support reach this same address without any certificate. They check the site's own key against a public log
+  that independent witnesses confirm.</p>
+
+  <h2>See it working</h2>
+  <p>Install an AegisMesh browser and open <b>https://aegis-demo.clm.mt</b>. A green shield on the tab means the site was
+  verified without a certificate authority.</p>
+  <table>
+    <tr><th>Platform</th><th>Download</th><th>Based on</th></tr>
+    <tr><td>Android (arm64)</td><td><a href="/downloads/aegismesh-browser-android-arm64.apk">APK</a></td><td>Fulguris</td></tr>
+    <tr><td>Windows (x64)</td><td><a href="/downloads/aegismesh-browser-windows-x64.zip">zip</a></td><td>Min</td></tr>
+    <tr><td>Linux (x64)</td><td><a href="/downloads/aegismesh-browser-linux-x64.tar.gz">tar.gz</a></td><td>Min</td></tr>
+    <tr><td>Linux (arm64)</td><td><a href="/downloads/aegismesh-browser-linux-arm64.tar.gz">tar.gz</a></td><td>Min</td></tr>
+  </table>
+  <p>Checksums: <a href="/downloads/SHA256SUMS">SHA256SUMS</a></p>
+  <p class="note">These are unsigned research builds from CLM Labs. Windows SmartScreen and Android will warn before
+  installing them. The browsers check AegisMesh sites with their own verifier and use normal certificate checks for
+  every other website.</p>
+
+  <h2>What a site owner does</h2>
+  <ol>
+    <li>Run one command to create the site's identity. It prints a DNS record.</li>
+    <li>Add that DNS record.</li>
+    <li>Start the AegisMesh server in front of the existing website. Keys rotate every hour automatically, and nothing
+    expires or needs renewing.</li>
+  </ol>
+  <p>The same server can keep serving an ordinary certificate to ordinary browsers, as it does on this page. That makes
+  migration gradual.</p>
+  <p style="color:#5b6b63;font-size:.88rem;margin-top:3rem">AegisMesh research prototype, CLM Labs. The witnesses and log
+  for this demo run on one machine, so their independence is simulated.</p>
+</main>
+</body>
+</html>

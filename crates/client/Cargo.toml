@@ -1,0 +1,18 @@
+[package]
+name = "aegis-client"
+description = "AegisMesh client: evidence verification policy and a rustls RFC 7250 server verifier"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+aegis-crypto.workspace = true
+aegis-protocol.workspace = true
+aegis-transparency.workspace = true
+rustls.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+anyhow.workspace = true
+hex.workspace = true
+clap.workspace = true

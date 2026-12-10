@@ -1,0 +1,57 @@
+[package]
+name = "aegis-tests"
+description = "AegisMesh integration and adversarial test suites (in-process laboratory harness)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+path = "harness.rs"
+
+[dependencies]
+aegis-crypto.workspace = true
+aegis-protocol.workspace = true
+aegis-identity.workspace = true
+aegis-transparency.workspace = true
+aegis-client.workspace = true
+aegis-server.workspace = true
+aegis-witness.workspace = true
+aegis-verify = { path = "../crates/verify" }
+serde_json.workspace = true
+rustls.workspace = true
+anyhow.workspace = true
+hex.workspace = true
+
+rcgen = { version = "0.14.12", default-features = false, features = ["aws_lc_rs", "pem"] }
+
+[dev-dependencies]
+proptest.workspace = true
+
+[[bin]]
+name = "bench"
+path = "../benchmarks/bench.rs"
+
+[[test]]
+name = "milestone"
+path = "integration/milestone.rs"
+
+[[test]]
+name = "adversarial"
+path = "adversarial/matrix.rs"
+
+[[bin]]
+name = "wire-capture"
+path = "../benchmarks/wire_capture.rs"
+
+[[test]]
+name = "bootstrap"
+path = "adversarial/bootstrap.rs"
+
+[[bin]]
+name = "sim"
+path = "../benchmarks/sim.rs"
+
+[[test]]
+name = "certkey"
+path = "adversarial/certkey.rs"

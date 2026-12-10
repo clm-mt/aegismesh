@@ -1,0 +1,27 @@
+[package]
+name = "aegis-controller"
+description = "AegisMesh identity controller service (independent validation + quorum approval)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "aegis-controller"
+path = "src/main.rs"
+
+[dependencies]
+rustls.workspace = true
+aegis-crypto.workspace = true
+aegis-protocol.workspace = true
+aegis-identity.workspace = true
+aegis-transparency.workspace = true
+tokio.workspace = true
+axum.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+anyhow.workspace = true
+hex.workspace = true
+clap.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true

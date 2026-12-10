@@ -1,0 +1,73 @@
+(* AegisMesh server authentication — symbolic (Dolev-Yao) model for ProVerif.
+   Abstractions (documented in formal/README.md):
+   - signatures are perfect; hashes/Merkle proofs abstracted as the signed tuple cp(id, pk);
+   - the TLS 1.3 handshake is abstracted to: client nonce, server signs (nonce, pk) with the op key
+     (CertificateVerify over the transcript), client verifies with the evidence-authorised pk;
+   - freshness/time and rollback are NOT modelled here (covered by tests and TLA+ roadmap).
+   Attacker: controls the network, knows controller key c3 and witness key w4 (f = 1 each). *)
+
+type skey. type pkey.
+fun pk(skey): pkey.
+fun sign(bitstring, skey): bitstring.
+(* Total check: returns false (instead of failing) so that disjunctions over signer sets work. *)
+fun checksign(bitstring, pkey, bitstring): bool
+reduc forall m: bitstring, k: skey; checksign(sign(m, k), pk(k), m) = true
+otherwise forall x: bitstring, y: pkey, z: bitstring; checksign(x, y, z) = false.
+
+free net: channel.
+const id: bitstring.
+fun auth(bitstring, pkey): bitstring [data].   (* AuthorizeKey event body *)
+fun cp(bitstring, pkey): bitstring [data].     (* checkpoint committing state with op key *)
+fun tr(bitstring, pkey): bitstring [data].     (* TLS transcript abstraction *)
+
+table requested(pkey).
+event Authorized(pkey).            (* honest server requested authorisation of its key *)
+event ServerRuns(pkey, bitstring).
+event ClientAccepts(pkey, bitstring).
+
+(* Honest controller: approves only keys the honest operator asked for. *)
+let Controller(c: skey) =
+  in(net, k: pkey);
+  get requested(=k) in out(net, sign(auth(id, k), c)).
+
+
+(* Honest validating witness: cosigns cp(id,k) only with a 2-of-3 controller quorum. *)
+let Witness(w: skey, pc1: pkey, pc2: pkey, pc3: pkey) =
+  in(net, (k: pkey, s1: bitstring, s2: bitstring));
+  let m = auth(id, k) in
+  if (checksign(s1, pc1, m) && checksign(s2, pc2, m)) ||
+     (checksign(s1, pc1, m) && checksign(s2, pc3, m)) ||
+     (checksign(s1, pc2, m) && checksign(s2, pc3, m)) then
+  out(net, sign(cp(id, k), w)).
+
+(* Honest origin server: generates an op key, asks for authorisation, then serves TLS. *)
+let Server =
+  new sk: skey; let k = pk(sk) in
+  event Authorized(k); insert requested(k); out(net, k);
+  ! ( in(net, n: bitstring); event ServerRuns(k, n); out(net, sign(tr(n, k), sk)) ).
+
+(* Client: pinned witness keys, quorum 3 of 4, then CertificateVerify check. *)
+let Client(pw1: pkey, pw2: pkey, pw3: pkey, pw4: pkey) =
+  new n: bitstring; out(net, n);
+  in(net, (k: pkey, a: bitstring, b: bitstring, c: bitstring, cv: bitstring));
+  let m = cp(id, k) in
+  if (checksign(a, pw1, m) && checksign(b, pw2, m) && checksign(c, pw3, m)) ||
+     (checksign(a, pw1, m) && checksign(b, pw2, m) && checksign(c, pw4, m)) ||
+     (checksign(a, pw1, m) && checksign(b, pw3, m) && checksign(c, pw4, m)) ||
+     (checksign(a, pw2, m) && checksign(b, pw3, m) && checksign(c, pw4, m)) then
+  if checksign(cv, k, tr(n, k)) then
+  event ClientAccepts(k, n).
+
+(* 1. Any accepted key was requested by the honest operator (no unauthorised key). *)
+query k: pkey, n: bitstring; event(ClientAccepts(k, n)) ==> event(Authorized(k)).
+(* 2. Injective agreement: each accepted session matches a distinct server run (no replay). *)
+query k: pkey, n: bitstring; inj-event(ClientAccepts(k, n)) ==> inj-event(ServerRuns(k, n)).
+
+process
+  new c1: skey; new c2: skey; new c3: skey;
+  new w1: skey; new w2: skey; new w3: skey; new w4: skey;
+  out(net, (pk(c1), pk(c2), pk(c3), pk(w1), pk(w2), pk(w3), pk(w4)));
+  out(net, (c3, w4));                                 (* compromised controller + witness *)
+  ( !Server | !Controller(c1) | !Controller(c2)
+  | !Witness(w1, pk(c1), pk(c2), pk(c3)) | !Witness(w2, pk(c1), pk(c2), pk(c3)) | !Witness(w3, pk(c1), pk(c2), pk(c3))
+  | !Client(pk(w1), pk(w2), pk(w3), pk(w4)) )

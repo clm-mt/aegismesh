@@ -1,0 +1,135 @@
+# AegisMesh laboratory. All "independent" parties run on ONE host here:
+# independence is simulated, not real (see docs/architecture/LAB.md).
+# The network is internal: nothing is reachable from outside the host.
+name: aegismesh
+
+x-svc: &svc
+  image: aegismesh-lab:dev
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  networks: [lab]
+  restart: unless-stopped
+  env_file: [secrets/lab.env]
+  environment:
+    RUST_LOG: info
+
+services:
+  # Lab-only authoritative DNS for the test domain (zone written by lab-init).
+  dns:
+    image: coredns/coredns:1.12.1
+    command: ["-conf", "/dns/Corefile"]
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    networks: [lab]
+    restart: unless-stopped
+    volumes: ["./secrets/dns:/dns:ro"]
+
+  log:
+    <<: *svc
+    command: aegis-log
+    environment:
+      ORIGIN: lab.aegis.test/log/0
+      KEY_FILE: /secrets/log.key
+      TRUST_FILE: /secrets/trust.json
+      WITNESS_URLS: http://witness-1:8000,http://witness-2:8000,http://witness-3:8000,http://witness-4:8000
+      BOOTSTRAP_FILE: /secrets/genesis.bin
+      INTERVAL_SECS: "3"
+    volumes: ["./secrets:/secrets:ro", "log-data:/var/lib/aegis"]
+
+  witness-1: &witness
+    <<: *svc
+    command: aegis-witness
+    depends_on: [dns]
+    environment: { NAME: witness-1, KEY_FILE: /secrets/witness-1.key, LAB_FAULTS: "true", DNS_SERVER: dns, TRUST_FILE: /secrets/trust.json }
+    volumes: ["./secrets:/secrets:ro", "w1-data:/var/lib/aegis"]
+  witness-2:
+    <<: *witness
+    environment: { NAME: witness-2, KEY_FILE: /secrets/witness-2.key, LAB_FAULTS: "true", DNS_SERVER: dns, TRUST_FILE: /secrets/trust.json }
+    volumes: ["./secrets:/secrets:ro", "w2-data:/var/lib/aegis"]
+  witness-3:
+    <<: *witness
+    environment: { NAME: witness-3, KEY_FILE: /secrets/witness-3.key, LAB_FAULTS: "true", DNS_SERVER: dns, TRUST_FILE: /secrets/trust.json }
+    volumes: ["./secrets:/secrets:ro", "w3-data:/var/lib/aegis"]
+  witness-4:
+    <<: *witness
+    environment: { NAME: witness-4, KEY_FILE: /secrets/witness-4.key, LAB_FAULTS: "true", DNS_SERVER: dns, TRUST_FILE: /secrets/trust.json }
+    volumes: ["./secrets:/secrets:ro", "w4-data:/var/lib/aegis"]
+
+  controller-1: &controller
+    <<: *svc
+    command: aegis-controller
+    environment: { NAME: controller-1, KEY_FILE: /secrets/controller-1.key, LOG_URL: "http://log:8000", TOKEN_FILE: /secrets/controller-token, LAB_FAULTS: "true" }
+    volumes: ["./secrets:/secrets:ro"]
+  controller-2:
+    <<: *controller
+    environment: { NAME: controller-2, KEY_FILE: /secrets/controller-2.key, LOG_URL: "http://log:8000", TOKEN_FILE: /secrets/controller-token, LAB_FAULTS: "true" }
+  controller-3:
+    <<: *controller
+    environment: { NAME: controller-3, KEY_FILE: /secrets/controller-3.key, LOG_URL: "http://log:8000", TOKEN_FILE: /secrets/controller-token, LAB_FAULTS: "true" }
+
+  origin:
+    <<: *svc
+    command: aegis-server
+    environment:
+      LOG_URL: http://log:8000
+      CONTROLLER_URLS: http://controller-1:8000,http://controller-2:8000,http://controller-3:8000
+      TOKEN_FILE: /secrets/controller-token
+      KEY_LIFETIME_SECS: "3600"
+      ROTATE_BEFORE_SECS: "1800"
+      UPSTREAM: site:80
+    volumes: ["./secrets:/secrets:ro"]
+    networks: { lab: { aliases: [shop.aegis.test] } }
+
+  # Attackers (for attack tests): same domain name, different hosts.
+  impostor-key:
+    <<: *svc
+    command: aegis-server
+    environment: { MODE: impostor-key, LOG_URL: "http://log:8000" }
+  impostor-x509:
+    <<: *svc
+    command: aegis-server
+    environment: { MODE: impostor-x509, LOG_URL: "http://log:8000" }
+
+  # The website itself: any plain-HTTP app. aegis-server (origin) terminates TLS in front of it.
+  site:
+    image: nginx:1.27-alpine
+    read_only: true
+    tmpfs: [/var/cache/nginx, /var/run, /tmp]
+    networks: [lab]
+    restart: unless-stopped
+    volumes: ["./site:/usr/share/nginx/html:ro"]
+
+  # Browser gateway: http://<domain>.localhost:7777 on the HOST loopback only.
+  gateway:
+    <<: *svc
+    command: aegis-gateway
+    environment: { LISTEN: "0.0.0.0:7777", TRUST_FILE: /secrets/trust-dv.json, STATE_FILE: /var/lib/aegis/gateway-state.json, DNS_SERVER: dns }
+    volumes: ["./secrets:/secrets:ro", "gw-data:/var/lib/aegis"]
+    networks: [lab, edge]
+    ports: ["127.0.0.1:7777:7777"]
+  # Same gateway, but its network's DNS sends shop.aegis.test to the impostor (DNS hijack).
+  gateway-hijacked:
+    <<: *svc
+    command: aegis-gateway
+    environment: { LISTEN: "0.0.0.0:7777", TRUST_FILE: /secrets/trust-dv.json, STATE_FILE: /tmp/gateway-state.json, RESOLVE: "shop.aegis.test=impostor-key", DNS_SERVER: dns }
+    volumes: ["./secrets:/secrets:ro"]
+    networks: [lab, edge]
+    ports: ["127.0.0.1:7778:7777"]
+
+  client:
+    <<: *svc
+    command: sleep infinity
+    restart: "no"
+    volumes: ["./secrets:/secrets:ro"]
+
+networks:
+  lab:
+    internal: true
+  # Only used to publish the gateways on the host's 127.0.0.1.
+  edge: {}
+
+volumes: { gw-data: {}, log-data: {}, w1-data: {}, w2-data: {}, w3-data: {}, w4-data: {} }

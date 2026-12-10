@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AegisMesh demo · aegis-demo.clm.mt</title>
+<meta name="description" content="A live demo of AegisMesh: websites proved by their own key and independent witnesses, not by a certificate authority.">
+<style>
+  :root { --ink:#14201b; --muted:#5b6b63; --line:#dfe7e3; --accent:#0b7a55; --bg:#fbfcfb; --card:#fff; }
+  @media (prefers-color-scheme: dark) { :root { --ink:#e4ece8; --muted:#9db0a6; --line:#2a3631; --accent:#2fd39a; --bg:#0f1412; --card:#151c19; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:17px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width:46rem; margin:0 auto; padding:3rem 1.25rem 4rem; }
+  h1 { font-size:2.1rem; line-height:1.2; margin:0 0 .6rem; text-wrap:balance; }
+  .lede { color:var(--muted); margin:0 0 2rem; max-width:40rem; }
+  h2 { font-size:1.15rem; margin:2.5rem 0 .6rem; }
+  ol { padding-left:1.25rem; } li { margin:.4rem 0; }
+  .card { border:1px solid var(--line); border-radius:10px; background:var(--card); padding:1rem 1.25rem; }
+  dl { display:grid; grid-template-columns:max-content 1fr; gap:.35rem 1rem; margin:0; font-size:.95rem; }
+  dt { color:var(--muted); } dd { margin:0; font-family:ui-monospace,Menlo,monospace; word-break:break-all; }
+  table { border-collapse:collapse; width:100%; font-size:.95rem; }
+  td, th { text-align:left; padding:.55rem .6rem; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:500; }
+  a { color:var(--accent); }
+  code, pre { font-family:ui-monospace,Menlo,monospace; font-size:.88em; }
+  pre { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:.8rem 1rem; overflow-x:auto; line-height:1.45; }
+  .note { border-left:3px solid #d9a400; padding:.2rem 0 .2rem .9rem; color:var(--muted); font-size:.95rem; }
+  .ok { color:var(--accent); font-weight:600; }
+  footer { margin-top:3rem; color:var(--muted); font-size:.88rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>This site proves who it is without trusting a certificate authority</h1>
+  <p class="lede">Ordinary browsers see a normal Let's Encrypt certificate here. An AegisMesh browser ignores what the
+  certificate authority says and checks something stronger: is the key in this connection the one this site's identity
+  authorised, as confirmed by independent witnesses in a public log? If someone obtains a valid certificate for this
+  name, or hijacks its DNS, the AegisMesh browser refuses the connection.</p>
+
+  <h2>Live proof for this site</h2>
+  <div class="card"><dl id="facts"><dt>Status</dt><dd id="st">loading…</dd></dl></div>
+  <p style="font-size:.9rem;color:var(--muted)">From <a href="/.well-known/aegismesh.json">/.well-known/aegismesh.json</a>.
+  Browsers verify the signed binary proof at <code>/.well-known/aegismesh</code>, not this summary.</p>
+
+  <h2>Try it</h2>
+  <p>Install an AegisMesh browser and open <b>https://aegis-demo.clm.mt</b>. A green shield in the tab or address bar
+  means the site's key was verified against its identity, and the certificate authority was not relied on.</p>
+  <table>
+    <tr><th>Platform</th><th>Download</th><th>Based on</th></tr>
+    <tr><td>Windows 10/11 (x64)</td><td><a href="/downloads/aegismesh-browser-windows-x64.zip">zip</a></td><td>Min (Chromium)</td></tr>
+    <tr><td>Linux (x64)</td><td><a href="/downloads/aegismesh-browser-linux-x64.tar.gz">tar.gz</a></td><td>Min (Chromium)</td></tr>
+    <tr><td>Linux (arm64)</td><td><a href="/downloads/aegismesh-browser-linux-arm64.tar.gz">tar.gz</a></td><td>Min (Chromium)</td></tr>
+    <tr><td>Android 11+ (arm64)</td><td><a href="/downloads/aegismesh-browser-android-arm64.apk">APK</a></td><td>Fulguris (WebView)</td></tr>
+    <tr><td>macOS</td><td>not yet</td><td>needs a Mac build machine</td></tr>
+  </table>
+  <p>Checksums: <a href="/downloads/SHA256SUMS">SHA256SUMS</a></p>
+  <p class="note">These are unsigned research builds from CLM Labs, so Windows and Android will warn before installing.
+  The browsers apply the AegisMesh check only to sites that publish an AegisMesh identity. Every other site uses the
+  normal certificate checks. On Android, sending forms to AegisMesh sites is not supported yet.</p>
+
+  <h2 id="research">Test it or research it</h2>
+  <p>Everything is open source (Apache-2.0): <a href="https://github.com/clm-mt/aegismesh">github.com/clm-mt/aegismesh</a>.
+  Start with <a href="https://github.com/clm-mt/aegismesh/blob/main/TESTING.md">TESTING.md</a>: a 2-minute path for users
+  and a 10-minute path for researchers (<code>make test</code>, <code>make demo</code>). The trust anchors for this test network
+  are <a href="/trust-public.json">trust-public.json</a>; the current proof in readable form is
+  <a href="/.well-known/aegismesh.json">/.well-known/aegismesh.json</a>. Found a problem or an attack? Open an issue.
+  The path towards a browser standard is in the
+  <a href="https://github.com/clm-mt/aegismesh/blob/main/docs/standardisation/ROADMAP.md">roadmap</a>.</p>
+
+  <h2>What the site owner did</h2>
+  <p>The web server here is a stock nginx with a stock Let's Encrypt certificate, which nginx renews by itself. There is no proxy and no special TLS.
+  Setup works like certbot:</p>
+  <ol>
+    <li>Create the site's identity once. It prints one DNS TXT record, which goes at <code>_aegismesh.aegis-demo.clm.mt</code>.</li>
+    <li>Run <code>aegis-agent</code> next to the web server. It binds the certificate's key to the identity, binds the new
+      key whenever the certificate renews, and keeps the proof file fresh.</li>
+    <li>Serve <code>/.well-known/aegismesh</code> as a static file:</li>
+  </ol>
+<pre>location = /.well-known/aegismesh {
+    root /var/lib/aegis-agent;
+    default_type application/octet-stream;
+    add_header Cache-Control "no-store";
+}</pre>
+  <p>This server also speaks AegisMesh natively. A 20-line add-on for stock nginx (loaded with
+  <code>LD_PRELOAD</code>, no rebuild) means clients that ask for it get the site's bare key with the witness
+  proof inside the TLS handshake, and no certificate at all. Everyone else still gets the certificate. Key
+  exchange is post-quantum hybrid (X25519 + ML-KEM-768) for every client that supports it.</p>
+  <p>Sites that cannot or do not want to use a certificate authority, such as internal services and devices, can
+  have the agent create and renew a self-signed certificate instead. AegisMesh browsers then verify those sites the
+  same way.</p>
+
+  <footer>AegisMesh research prototype, CLM Labs. The log, witnesses and controllers for this demo all run on one
+  machine, so their independence is simulated. Nothing here is production security.</footer>
+</main>
+<script>
+  const dl = document.getElementById("facts");
+  const add = (k, v) => { const dt = document.createElement("dt"); dt.textContent = k;
+    const dd = document.createElement("dd"); dd.textContent = v; dl.append(dt, dd); };
+  fetch("/.well-known/aegismesh.json", { cache: "no-store" }).then(r => r.json()).then(j => {
+    const age = Math.max(0, Math.round(Date.now() / 1000 - j.checkpoint_time));
+    const st = document.getElementById("st"); st.className = "ok"; st.textContent = j.binding + ", " + j.status;
+    add("Identity", j.identity);
+    add("TLS key (SHA-256)", j.tls_key_sha256);
+    add("Key type", j.tls_key_kind);
+    add("Key bound until", new Date(j.tls_key_bound_until * 1000).toUTCString());
+    add("Witness signatures", j.witness_cosignatures + " of 4 (3 required)");
+    add("Log checkpoint", "#" + j.checkpoint_size + ", " + age + " s old");
+    add("Proof size", j.proof_bytes + " bytes");
+  }).catch(() => { document.getElementById("st").textContent = "proof summary unavailable"; });
+</script>
+</body>
+</html>

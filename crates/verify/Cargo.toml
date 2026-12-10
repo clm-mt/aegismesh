@@ -1,0 +1,24 @@
+[package]
+name = "aegis-verify"
+description = "AegisMesh certificate-key verifier for browsers: a pure function (no network, no server), used in-process via JNI on Android and as a one-shot helper on desktop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["rlib", "cdylib"]
+
+[[bin]]
+name = "aegis-verify"
+path = "src/main.rs"
+
+[features]
+jni = ["dep:jni"]
+
+[dependencies]
+aegis-client = { path = "../client" }
+aegis-protocol.workspace = true
+serde_json.workspace = true
+anyhow.workspace = true
+hex.workspace = true
+jni = { version = "0.21", default-features = false, optional = true }

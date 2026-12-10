@@ -1,0 +1,10 @@
+PASS  L1 lone compromised controller cannot authorise a key (log 9 -> 9)
+PASS  L2 impostor with own key + genuine evidence rejected
+PASS  L3 impostor with compromised-CA X.509 rejected
+PASS  L4 service continues with one malicious witness
+PASS  L5 existing evidence still valid within max age
+PASS  L5 rotation not committed without witness quorum (fails closed)
+PASS  L6 witness-3 restarted, replica replayed from disk, back in sync
+PASS  L6 authentication after restart
+PASS  L7 genesis without DNS proof rejected at submission
+PASS  L7 log keeps publishing afterwards (rotation committed, log 10 -> 12)

@@ -1,0 +1,46 @@
+[package]
+name = "aegis-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+aegis-protocol = { path = "../crates/protocol" }
+aegis-client = { path = "../crates/client" }
+aegis-verify = { path = "../crates/verify" }
+serde_json = "1"
+
+[workspace]
+members = ["."]
+
+[[bin]]
+name = "x509_leaf"
+path = "fuzz_targets/x509_leaf.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "evidence_decode"
+path = "fuzz_targets/evidence_decode.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "verify_cert"
+path = "fuzz_targets/verify_cert.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "verify_json"
+path = "fuzz_targets/verify_json.rs"
+test = false
+doc = false
+bench = false

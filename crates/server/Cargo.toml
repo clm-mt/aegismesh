@@ -1,0 +1,24 @@
+[package]
+name = "aegis-server"
+description = "AegisMesh origin server: RFC 7250 raw-public-key TLS 1.3 with stapled identity evidence and automatic key rotation"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+aegis-crypto.workspace = true
+aegis-protocol.workspace = true
+aegis-identity.workspace = true
+rustls.workspace = true
+tokio.workspace = true
+tokio-rustls.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+anyhow.workspace = true
+hex.workspace = true
+clap.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+axum.workspace = true
+rcgen = { version = "0.14.12", default-features = false, features = ["aws_lc_rs", "pem"] }

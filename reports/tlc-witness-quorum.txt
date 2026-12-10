@@ -1,0 +1,10 @@
+--- f1
+Model checking completed. No error has been found.
+325 states generated, 108 distinct states found, 0 states left on queue.
+--- f2
+Error: Invariant NoSplitView is violated.
+Error: The behavior up to this point is:
+468 states generated, 143 distinct states found, 10 states left on queue.
+--- n7f2
+Model checking completed. No error has been found.
+20737 states generated, 3888 distinct states found, 0 states left on queue.

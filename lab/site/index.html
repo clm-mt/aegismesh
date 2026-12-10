@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shop — an AegisMesh demo site</title>
+<style>
+  :root { color-scheme: light; --ink:#14201b; --muted:#5b6b63; --line:#dfe7e3; --accent:#0b7a55; }
+  body { margin:0; font:17px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:#fbfcfb; }
+  main { max-width: 44rem; margin: 0 auto; padding: 3rem 1.25rem 4rem; }
+  h1 { font-size: 2.1rem; line-height:1.2; margin: 0 0 .5rem; }
+  .lede { color: var(--muted); margin: 0 0 2rem; }
+  h2 { font-size: 1.15rem; margin: 2.25rem 0 .5rem; }
+  ol { padding-left: 1.2rem; } li { margin: .35rem 0; }
+  dl { display:grid; grid-template-columns: max-content 1fr; gap:.35rem 1rem; margin:0; padding:1rem 1.25rem;
+       border:1px solid var(--line); border-radius:10px; background:#fff; font-size:.95rem; }
+  dt { color: var(--muted); } dd { margin:0; font-family: ui-monospace, Menlo, monospace; word-break: break-all; }
+  .ok { color: var(--accent); font-weight: 600; }
+  code { font-family: ui-monospace, Menlo, monospace; font-size: .92em; }
+  footer { margin-top: 3rem; color: var(--muted); font-size: .88rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Welcome to the shop</h1>
+  <p class="lede">This page reached your browser without an X.509 certificate or a certificate authority.</p>
+
+  <h2>What your connection is using</h2>
+  <dl id="facts">
+    <dt>Status</dt><dd id="st">checking…</dd>
+  </dl>
+
+  <h2>How it got here</h2>
+  <ol>
+    <li>The site's TLS key is a bare public key, authorised for one hour by the site's permanent identity.</li>
+    <li>That authorisation is recorded in a public log and confirmed by independent witnesses (3 of 4 needed).</li>
+    <li>The site sends that proof inside its TLS 1.3 handshake. Your AegisMesh gateway checks it before a single byte of this page is accepted.</li>
+    <li>The site rotates its key automatically. There is nothing to renew and nothing to expire.</li>
+  </ol>
+
+  <h2>What the site owner did to set this up</h2>
+  <ol>
+    <li>Created the identity (one command), which printed one DNS TXT record.</li>
+    <li>Added that record at <code>_aegismesh.shop.aegis.test</code>.</li>
+    <li>Started <code>aegis-server</code> in front of this ordinary web server with <code>DOMAIN</code> and <code>UPSTREAM</code> set.</li>
+  </ol>
+
+  <footer>AegisMesh research prototype, CLM Labs. Laboratory deployment; not a production service.</footer>
+</main>
+<script>
+  fetch(location.href, { method: "HEAD", cache: "no-store" }).then(r => {
+    const id = r.headers.get("x-aegismesh-identity");
+    const dl = document.getElementById("facts");
+    if (!id) { document.getElementById("st").textContent = "not reached through an AegisMesh gateway"; return; }
+    document.getElementById("st").innerHTML = '<span class="ok">verified by AegisMesh</span>';
+    const add = (k, v) => { const dt = document.createElement("dt"); dt.textContent = k;
+      const dd = document.createElement("dd"); dd.textContent = v; dl.append(dt, dd); };
+    add("Site identity", id);
+    add("Witness signatures", r.headers.get("x-aegismesh-witnesses") + " of 4 (3 required)");
+    add("Why it is trusted", r.headers.get("x-aegismesh-trust-basis"));
+    add("Certificate authority", "none");
+  }).catch(() => { document.getElementById("st").textContent = "could not check"; });
+</script>
+</body>
+</html>

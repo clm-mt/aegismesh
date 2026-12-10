@@ -1,0 +1,11 @@
+/target
+**/*.rs.bk
+/lab/state/
+/lab/secrets/
+/reports/tmp/
+__pycache__/
+*.pyc
+lab/bin/
+lab/public-secrets/
+lab/public-legacy/downloads/
+lab/rpk-shim/*.so
